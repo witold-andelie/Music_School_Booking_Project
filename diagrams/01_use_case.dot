@@ -1,0 +1,44 @@
+// Use case diagram (section 1) - render: dot -Tsvg 01_use_case.dot -o 01_use_case.svg
+digraph use_case {
+    graph [label="Use Case Diagram - Music School Booking System", labelloc=t, fontname="Helvetica",
+           fontsize=14, rankdir=LR, nodesep=0.25, ranksep=0.8];
+    node  [fontname="Helvetica", fontsize=10];
+    edge  [fontname="Helvetica", fontsize=8, arrowhead=none];
+
+    // actors
+    node [shape=plaintext];
+    student [label=<<FONT POINT-SIZE="22">웃</FONT><BR/>Student>];
+    teacher [label=<<FONT POINT-SIZE="22">웃</FONT><BR/>Teacher>];
+    admin   [label=<<FONT POINT-SIZE="22">웃</FONT><BR/>Administrator>];
+
+    // use cases inside the system boundary
+    // (the declaration order only influences the layout: dot places them top to bottom from
+    //  "Give feedback" to "View revenue report")
+    subgraph cluster_system {
+        label="Music School Booking System"; style=rounded; fontsize=11;
+        node [shape=ellipse, width=2.2, height=0.5];
+        revenue       [label="View revenue\nreport"];
+        give_feedback [label="Give feedback"];
+        complete      [label="Mark lesson\ncompleted"];
+        cancel        [label="Cancel lesson"];
+        schedule      [label="View schedule"];
+        browse        [label="Browse teachers"];
+        manage        [label="Manage rooms\n& teachers"];
+        book          [label="Book lesson"];
+        pay           [label="Pay for lesson"];
+        check         [label="Check availability\n(room, teacher, student)", width=2.9];
+    }
+
+    // external systems (outside the system boundary)
+    node [shape=box, width=1.5];
+    email   [label="«external system»\nE-mail Service"];
+    gateway [label="«external system»\nPayment Gateway"];
+
+    student -> {give_feedback browse book pay schedule cancel};
+    teacher -> {schedule complete};
+    admin   -> {cancel manage revenue};
+
+    book -> check [style=dashed, arrowhead=vee, label="«include»"];
+    {book cancel} -> email;
+    pay -> gateway;
+}

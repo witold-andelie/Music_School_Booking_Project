@@ -1,0 +1,29 @@
+// State machine diagram of Lesson (section 2) - render: dot -Tsvg 06_state_machine_lesson.dot -o 06_state_machine_lesson.svg
+digraph state_machine_lesson {
+    graph [label="State Machine Diagram - Lesson", labelloc=t, fontname="Helvetica", fontsize=12,
+           rankdir=LR, compound=true, nodesep=0.35, ranksep=0.6];
+    node  [fontname="Helvetica", fontsize=9, shape=box, style="rounded,filled", fillcolor=white, width=1.1];
+    edge  [fontname="Helvetica", fontsize=7];
+
+    start  [shape=point, width=0.2, fillcolor=black];
+    booked [label="Booked", fillcolor="#e8f0fe"];
+
+    // composite state: "Paid" is derived from the existence of a payment, it is not a status value
+    subgraph cluster_completed {
+        label="Completed"; style="rounded,filled"; fillcolor="#e6f4ea"; fontsize=11;
+        completed_start [shape=point, width=0.12, fillcolor=black];
+        unpaid [label="Unpaid"];
+        paid   [label="Paid"];
+        completed_start -> unpaid;
+        unpaid -> paid [label="pay(method)\n/ create Payment"];
+    }
+
+    cancelled [label="Cancelled", fillcolor="#fce8e6"];
+    end [shape=point, width=0.15, peripheries=2, fillcolor=black];
+
+    start -> booked [label="book()\n[room, teacher, student free]"];
+    booked -> completed_start [lhead=cluster_completed, label="complete()\n[startTime <= now]"];
+    booked -> cancelled [label="cancel()"];
+    paid -> end [ltail=cluster_completed, label="after 1 year\n/ archive"];
+    cancelled -> end;
+}

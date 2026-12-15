@@ -1,0 +1,16 @@
+// Graph data model for Neo4j (section 6) - render: dot -Tsvg 09_graph_model.dot -o 09_graph_model.svg
+digraph graph_model {
+    graph [label="Graph Data Model (Neo4j) - labels, relationship types and properties", labelloc=t,
+           fontname="Helvetica", fontsize=14, rankdir=LR, nodesep=0.6, ranksep=1.6];
+    node  [shape=circle, style=filled, fixedsize=true, width=1.35, fontname="Helvetica", fontsize=10];
+    edge  [fontname="Helvetica", fontsize=10];
+
+    Student [fillcolor="#a8c7fa", label="Student\n{id, name}"];
+    Lesson  [fillcolor="#fdd663", label="Lesson\n{id, start,\ndurationMin,\nstatus,\npaidAmount?,\nrating?}", width=1.6];
+    Teacher [fillcolor="#81c995", label="Teacher\n{id, name,\nhourlyRate}"];
+    Room    [fillcolor="#d7aefb", label="Room\n{id, name,\ncapacity}"];
+
+    Student -> Lesson [label=":BOOKED"];
+    Lesson  -> Teacher [label=":WITH"];
+    Lesson  -> Room    [label=":IN"];
+}

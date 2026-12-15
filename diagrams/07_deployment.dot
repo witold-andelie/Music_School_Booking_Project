@@ -1,0 +1,54 @@
+// Deployment diagram, UML profile for Docker (section 3) - render: dot -Tsvg 07_deployment.dot -o 07_deployment.svg
+digraph deployment {
+    graph [label="Deployment Diagram (UML profile for Docker, based on docker-compose.yml)", labelloc=t,
+           fontname="Helvetica", fontsize=12, rankdir=LR, nodesep=0.35, ranksep=0.5];
+    node  [fontname="Helvetica", fontsize=8, shape=box3d, style=filled, fillcolor=white];
+    edge  [fontname="Helvetica", fontsize=7, arrowhead=none];
+
+    client [label=<<B>«device» Client PC</B><BR/>«executionEnvironment» Web browser>];
+
+    subgraph cluster_host {
+        label="«device» Docker host  {os=Linux, runtime=Docker Compose}"; style=filled; fillcolor="#f5f5f5"; fontsize=11;
+
+        subgraph cluster_frontnet {
+            label="«network» frontnet"; style=dashed; fontsize=11;
+            web [fillcolor="#e8f0fe", label=<<TABLE BORDER="0" CELLSPACING="2">
+                <TR><TD><B>«container» web</B></TD></TR>
+                <TR><TD ALIGN="LEFT">{image=nginx:1.27-alpine}</TD></TR>
+                <TR><TD ALIGN="LEFT">{ports=8080:80}</TD></TR>
+                <TR><TD ALIGN="LEFT">«artifact» index.html, nginx.conf</TD></TR></TABLE>>];
+        }
+
+        // api is in both networks
+        api [fillcolor="#fff4d6", label=<<TABLE BORDER="0" CELLSPACING="2">
+            <TR><TD><B>«container» api</B></TD></TR>
+            <TR><TD ALIGN="LEFT">{build=./app, port=8000}</TD></TR>
+            <TR><TD ALIGN="LEFT">{networks=frontnet, backnet}</TD></TR>
+            <TR><TD ALIGN="LEFT">{env DATABASE_URL}</TD></TR>
+            <TR><TD ALIGN="LEFT">«artifact» FastAPI app (main.py ...)</TD></TR></TABLE>>];
+
+        subgraph cluster_backnet {
+            label="«network» backnet"; style=dashed; fontsize=11;
+            db [fillcolor="#e6f4ea", label=<<TABLE BORDER="0" CELLSPACING="2">
+                <TR><TD><B>«container» db</B></TD></TR>
+                <TR><TD ALIGN="LEFT">{image=postgres:16, port=5432}</TD></TR>
+                <TR><TD ALIGN="LEFT">{healthcheck=pg_isready}</TD></TR>
+                <TR><TD ALIGN="LEFT">«artifact» 01_schema.sql, 02_seed.sql</TD></TR></TABLE>>];
+            graph_db [fillcolor="#e6f4ea", label=<<TABLE BORDER="0" CELLSPACING="2">
+                <TR><TD><B>«container» graph</B></TD></TR>
+                <TR><TD ALIGN="LEFT">{image=neo4j:5}</TD></TR>
+                <TR><TD ALIGN="LEFT">{ports=7474, 7687}</TD></TR>
+                <TR><TD ALIGN="LEFT">«artifact» 01_import.cypher</TD></TR></TABLE>>];
+        }
+
+        pgdata    [shape=cylinder, label="«volume»\npgdata"];
+        neo4jdata [shape=cylinder, label="«volume»\nneo4jdata"];
+    }
+
+    client -> web [label="«HTTP» :8080"];
+    web -> api [label="«HTTP» proxy /api → :8000"];
+    api -> db [label="«TCP/SQL» :5432\n{dependsOn=healthy}"];
+    client -> graph_db [style=dotted, label="«Bolt/HTTP» :7474 (admin)"];
+    db -> pgdata [style=dashed, arrowhead=vee, label="«mount»"];
+    graph_db -> neo4jdata [style=dashed, arrowhead=vee, label="«mount»"];
+}

@@ -1,0 +1,36 @@
+// Activity diagram "Book a lesson" (section 2) - render: dot -Tsvg 05_activity_book_lesson.dot -o 05_activity_book_lesson.svg
+digraph activity_book_lesson {
+    graph [label="Activity Diagram - Book a lesson", labelloc=t, fontname="Helvetica", fontsize=14,
+           nodesep=0.45, ranksep=0.4];
+    node  [fontname="Helvetica", fontsize=10, shape=box, style=rounded, height=0.45];
+    edge  [fontname="Helvetica", fontsize=9];
+
+    start    [shape=point, width=0.25];
+    select   [label="Student selects\nteacher, room, time, duration"];
+    validate [label="API validates request"];
+    duration [shape=diamond, style=filled, fillcolor="#fff4d6", label="duration in\n{30,45,60,90}?"];
+
+    // the three availability checks are independent: fork / join
+    fork     [shape=box, style=filled, fillcolor=black, label="", width=3.2, height=0.06, fixedsize=true];
+    room     [label="check room free"];
+    teacher  [label="check teacher free"];
+    student  [label="check student free"];
+    join     [shape=box, style=filled, fillcolor=black, label="", width=3.2, height=0.06, fixedsize=true];
+
+    allfree  [shape=diamond, style=filled, fillcolor="#fff4d6", label="all free?"];
+    create   [label="Create Lesson\nstatus = booked"];
+    notify   [label="Save notification +\nsend confirmation e-mail"];
+    error    [label="Return error 409\n(reason)", style="rounded,filled", fillcolor="#fce8e6"];
+    end_ok   [shape=point, width=0.2, peripheries=2];
+    end_err  [shape=point, width=0.2, peripheries=2];
+
+    start -> select -> validate -> duration;
+    duration -> fork [label="yes"];
+    duration -> error [label="no"];
+    fork -> {room teacher student} -> join;
+    join -> allfree;
+    allfree -> create [label="yes"];
+    allfree -> error [label="no"];
+    create -> notify -> end_ok;
+    error -> end_err;
+}

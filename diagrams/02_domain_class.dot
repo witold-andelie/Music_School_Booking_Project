@@ -1,0 +1,36 @@
+// Domain class diagram, analysis level (section 1) - render: dot -Tsvg 02_domain_class.dot -o 02_domain_class.svg
+digraph domain_class {
+    graph [label="Domain Class Diagram (analysis level)", labelloc=t, fontname="Helvetica", fontsize=16,
+           nodesep=0.5, ranksep=0.7];
+    node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+    edge  [fontname="Helvetica", fontsize=9, arrowhead=none];
+
+    Student [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e8f0fe"><B>Student</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">name<BR/>email<BR/>birthDate</TD></TR></TABLE>>];
+    Teacher [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e8f0fe"><B>Teacher</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">name<BR/>email<BR/>hourlyRate</TD></TR></TABLE>>];
+    Lesson [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD BGCOLOR="#fff4d6"><B>Lesson</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">startTime<BR/>durationMin<BR/>status</TD></TR></TABLE>>];
+    Room [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e8f0fe"><B>Room</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">name<BR/>capacity</TD></TR></TABLE>>];
+    Payment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e6f4ea"><B>Payment</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">amount<BR/>method<BR/>paidAt</TD></TR></TABLE>>];
+    Feedback [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e6f4ea"><B>Feedback</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">rating<BR/>comment</TD></TR></TABLE>>];
+    Notification [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+        <TR><TD ALIGN="LEFT" BGCOLOR="#e6f4ea"><B>Notification</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">type<BR/>sentAt</TD></TR></TABLE>>];
+
+    Student -> Lesson      [label="books",           taillabel="1",    headlabel="0..*"];
+    Teacher -> Lesson      [label="gives",           taillabel="1",    headlabel="0..*"];
+    Lesson  -> Room        [label="takes place in",  taillabel="0..*", headlabel="1"];
+    Lesson  -> Payment     [label="is paid by",      taillabel="1",    headlabel="0..1"];
+    Lesson  -> Feedback    [label="is rated by",     taillabel="1",    headlabel="0..1"];
+    Lesson  -> Notification [label="is announced by", taillabel="1",   headlabel="1..2"];
+}

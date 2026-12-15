@@ -1,0 +1,90 @@
+// Design class diagram (section 2) - render: dot -Tsvg 04_design_class.dot -o 04_design_class.svg
+digraph design_class {
+    graph [label="Design Class Diagram - patterns: Layers, Service Layer, Repository, Strategy", labelloc=t,
+           fontname="Helvetica", fontsize=12, nodesep=0.45, ranksep=0.55];
+    node  [shape=plaintext, fontname="Helvetica", fontsize=8];
+    edge  [fontname="Helvetica", fontsize=7, arrowhead=vee];
+
+    BookingService [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD BGCOLOR="#fff4d6">«service»<BR/><B>BookingService</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">- lessons: LessonRepository<BR/>- notifications: NotificationRepository</TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">+ book(studentId, teacherId, roomId,<BR/>      startTime, durationMin): Lesson<BR/>+ cancel(lessonId): Lesson<BR/>+ complete(lessonId): Lesson<BR/>- notify(lesson, type)</TD></TR>
+        </TABLE>>];
+    PaymentService [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD BGCOLOR="#fff4d6">«service»<BR/><B>PaymentService</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">- lessons: LessonRepository<BR/>- payments: PaymentRepository</TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">+ pay(lessonId, method): Payment</TD></TR>
+        </TABLE>>];
+    CardPayment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD><B>CardPayment</B></TD></TR>
+        <TR><TD> </TD></TR>
+        <TR><TD ALIGN="LEFT">+ pay(amount): Boolean</TD></TR>
+        </TABLE>>];
+    CashPayment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD><B>CashPayment</B></TD></TR>
+        <TR><TD> </TD></TR>
+        <TR><TD ALIGN="LEFT">+ pay(amount): Boolean</TD></TR>
+        </TABLE>>];
+    LessonRepository [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD>«repository»<BR/><B>LessonRepository</B></TD></TR>
+        <TR><TD ALIGN="LEFT">- db: Session</TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">+ get(id): Lesson<BR/>+ add(l: Lesson): Lesson<BR/>+ overlapping(column, value, start, dur): Boolean</TD></TR>
+        </TABLE>>];
+    PaymentStrategy [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD>«interface»<BR/><B>PaymentStrategy</B></TD></TR>
+        <TR><TD ALIGN="LEFT">+ method: String</TD></TR>
+        <TR><TD ALIGN="LEFT">+ pay(amount: Decimal): Boolean</TD></TR>
+        </TABLE>>];
+    NotificationRepository [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD>«repository»<BR/><B>NotificationRepository</B></TD></TR>
+        <TR><TD ALIGN="LEFT">- db: Session</TD></TR>
+        <TR><TD ALIGN="LEFT">+ add(n: Notification): Notification</TD></TR>
+        </TABLE>>];
+    PaymentRepository [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD>«repository»<BR/><B>PaymentRepository</B></TD></TR>
+        <TR><TD ALIGN="LEFT">- db: Session</TD></TR>
+        <TR><TD ALIGN="LEFT">+ add(p: Payment): Payment</TD></TR>
+        </TABLE>>];
+    Lesson [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD BGCOLOR="#e8f0fe">«entity»<BR/><B>Lesson</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">lessonId: Integer<BR/>startTime: DateTime<BR/>durationMin: Integer<BR/>status: LessonStatus</TD></TR>
+        <TR><TD> </TD></TR>
+        </TABLE>>];
+    Notification [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD BGCOLOR="#e8f0fe">«entity»<BR/><B>Notification</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">notificationId: Integer<BR/>type: String<BR/>sentAt: DateTime</TD></TR>
+        <TR><TD> </TD></TR>
+        </TABLE>>];
+    LessonStatus [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD>«enumeration»<BR/><B>LessonStatus</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">booked<BR/>completed<BR/>cancelled</TD></TR>
+        </TABLE>>];
+    Payment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
+        <TR><TD BGCOLOR="#e8f0fe">«entity»<BR/><B>Payment</B></TD></TR>
+        <TR><TD ALIGN="LEFT" BALIGN="LEFT">paymentId: Integer<BR/>amount: Decimal<BR/>method: String<BR/>paidAt: DateTime</TD></TR>
+        <TR><TD> </TD></TR>
+        </TABLE>>];
+
+    { rank=same; NotificationRepository; PaymentRepository; }
+
+    // dependencies of the service layer
+    BookingService -> LessonRepository [label="uses"];
+    BookingService -> NotificationRepository [minlen=2];
+    PaymentService -> LessonRepository;
+    PaymentService -> PaymentRepository [minlen=2];
+    PaymentService -> PaymentStrategy [label="strategy"];
+
+    // Strategy: realisation of the interface
+    CardPayment -> PaymentStrategy [style=dashed, arrowhead=onormal];
+    CashPayment -> PaymentStrategy [style=dashed, arrowhead=onormal];
+
+    // repositories create / load entities
+    LessonRepository -> Lesson [style=dashed, label="«creates/loads»", minlen=2];
+    NotificationRepository -> Notification [style=dashed];
+    PaymentRepository -> Payment [style=dashed];
+
+    // associations of Lesson
+    Lesson -> Notification [arrowhead=none, taillabel="1", headlabel="1..2"];
+    Lesson -> LessonStatus [style=dashed];
+    Lesson -> Payment [arrowhead=none, taillabel="1", headlabel="0..1"];
+}

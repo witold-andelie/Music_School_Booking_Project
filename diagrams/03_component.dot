@@ -1,0 +1,39 @@
+// Component diagram, layered architecture (section 2) - render: dot -Tsvg 03_component.dot -o 03_component.svg
+digraph component {
+    graph [label="Component Diagram - layered architecture", labelloc=t, fontname="Helvetica", fontsize=14,
+           rankdir=LR, nodesep=0.3, ranksep=0.45];
+    node  [fontname="Helvetica", fontsize=9, shape=component];
+    edge  [fontname="Helvetica", fontsize=8, style=dashed, arrowhead=vee];
+
+    subgraph cluster_presentation {
+        label="Presentation"; style=rounded; fontsize=13;
+        web [label="«component»\nWeb UI (HTML/JS)", style=filled, fillcolor="#e8f0fe"];
+    }
+
+    // provided interface of the API (lollipop)
+    rest [shape=circle, label="", width=0.14, fixedsize=true, xlabel="REST /api"];
+
+    subgraph cluster_api {
+        label="Booking API (FastAPI)"; style=rounded; fontsize=13;
+        controllers [label="«component»\nAPI Controllers\n(main.py)"];
+        booking     [label="«component»\nBookingService", style=filled, fillcolor="#fff4d6"];
+        payment     [label="«component»\nPaymentService", style=filled, fillcolor="#fff4d6"];
+        repos       [label="«component»\nRepositories\n(LessonRepository,\nPaymentRepository,\nNotificationRepository)"];
+        orm         [label="«component»\nORM Models\n(SQLAlchemy)"];
+    }
+
+    postgres [shape=cylinder, style=filled, fillcolor="#e6f4ea", label="PostgreSQL\n(relational)"];
+    neo4j    [shape=cylinder, style=filled, fillcolor="#e6f4ea", label="Neo4j\n(graph)"];
+    gateway  [shape=box, label="«external»\nPayment Gateway"];
+    email    [shape=box, label="«external»\nE-mail Service"];
+
+    web -> rest [style=solid, arrowhead=none];
+    rest -> controllers [label="HTTP/JSON"];
+    controllers -> {payment booking};
+    {payment booking} -> repos;
+    repos -> orm;
+    orm -> postgres [label="SQL"];
+    postgres -> neo4j [style=dotted, label="export\n(generate_data / ETL)"];
+    payment -> gateway [label="PaymentStrategy"];
+    booking -> email [label="notify"];
+}

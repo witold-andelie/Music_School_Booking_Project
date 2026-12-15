@@ -1,0 +1,6 @@
+# Python bytecode caches
+__pycache__/
+*.pyc
+
+# local Docker Compose changes, e.g. another host port (see README, Troubleshooting)
+docker-compose.override.yml
