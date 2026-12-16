@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from models import Lesson, Payment
 from repositories import LessonRepository, NotificationRepository, PaymentRepository
-from services import BookingService, ConflictError, NotFoundError, PaymentService
+from services import BookingService, ConflictError, InvalidRequestError, NotFoundError, PaymentService
 
 logging.basicConfig(level=logging.INFO)
 
@@ -50,6 +50,11 @@ def payment_json(p: Payment) -> dict:
             "method": p.method, "paid_at": p.paid_at}
 
 
+@app.exception_handler(InvalidRequestError)
+def invalid(request: Request, exc: InvalidRequestError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
 @app.exception_handler(ConflictError)
 def conflict(request: Request, exc: ConflictError):
     return JSONResponse(status_code=409, content={"detail": str(exc)})
@@ -61,8 +66,11 @@ def not_found(request: Request, exc: NotFoundError):
 
 
 @app.exception_handler(IntegrityError)
-def integrity(request: Request, exc: IntegrityError):  # e.g. a student / teacher / room that does not exist
-    return JSONResponse(status_code=409, content={"detail": str(exc.orig).splitlines()[0]})
+def integrity(request: Request, exc: IntegrityError):
+    # a student / teacher / room that does not exist (foreign key violation) makes the request invalid: 422;
+    # any other violated constraint is a conflict with the stored data: 409
+    status = 422 if getattr(exc.orig, "pgcode", None) == "23503" else 409
+    return JSONResponse(status_code=status, content={"detail": str(exc.orig).splitlines()[0]})
 
 
 @app.get("/api/schedule")

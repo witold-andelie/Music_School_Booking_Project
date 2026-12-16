@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from models import Lesson, LessonStatus, Notification, Payment
@@ -35,8 +35,13 @@ def overlaps(start_a: datetime, duration_a: int, start_b: datetime, duration_b: 
     return start_a < end_b and start_b < end_a
 
 
+class InvalidRequestError(Exception):
+    """The request itself is invalid (duration, start in the past, payment method); the API answers 422."""
+
+
 class ConflictError(Exception):
-    """A business rule does not allow the action; the API answers 409 with the reason."""
+    """The current state does not allow the action (busy room / teacher / student, wrong lesson status);
+    the API answers 409 with the reason."""
 
 
 class NotFoundError(Exception):
@@ -82,9 +87,9 @@ class BookingService:
     def book(self, student_id: int, teacher_id: int, room_id: int, start_time: datetime,
              duration_min: int) -> Lesson:
         if duration_min not in ALLOWED_DURATIONS:
-            raise ConflictError("duration must be 30, 45, 60 or 90 minutes")
+            raise InvalidRequestError("duration must be 30, 45, 60 or 90 minutes")
         if start_time <= datetime.now():
-            raise ConflictError("a lesson can be booked only in the future")
+            raise InvalidRequestError("a lesson can be booked only in the future")
         for name, column, value in (("room", "room_id", room_id), ("teacher", "teacher_id", teacher_id),
                                     ("student", "student_id", student_id)):
             if self.lessons.overlapping(column, value, start_time, duration_min):
@@ -139,8 +144,9 @@ class PaymentService:
             raise ConflictError("only a completed lesson that is not paid yet can be paid")
         strategy = STRATEGIES.get(method)
         if strategy is None:
-            raise ConflictError(f"unknown payment method '{method}'")
-        amount = price(lesson.teacher.hourly_rate, lesson.duration_min).quantize(Decimal("0.01"))
+            raise InvalidRequestError(f"unknown payment method '{method}'")
+        # OCL postcondition of pay: the amount is correct at the moment of payment, rounded to 0.01 (half up)
+        amount = price(lesson.teacher.hourly_rate, lesson.duration_min).quantize(Decimal("0.01"), ROUND_HALF_UP)
         if not strategy.pay(amount):
             raise ConflictError("the payment was not accepted")
         return self.payments.add(Payment(lesson=lesson, amount=amount, method=strategy.method,

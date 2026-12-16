@@ -64,4 +64,4 @@ WHERE r.capacity >= 3
 -- Q6 Index + execution plan: one teacher's lessons in December
 EXPLAIN ANALYZE
 SELECT lesson_id, start_time FROM lesson
-WHERE teacher_id = 1 AND start_time BETWEEN '2026-12-01' AND '2026-12-31';
+WHERE teacher_id = 1 AND start_time >= '2026-12-01' AND start_time < '2027-01-01';

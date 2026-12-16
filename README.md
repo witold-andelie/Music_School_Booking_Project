@@ -189,9 +189,13 @@ published.
 
 `start_time` is a date and time without a time zone, for example `2027-03-01T16:00:00`, and must
 lie in the future. `duration_min` must be 30, 45, 60 or 90. A booking is accepted only if the room,
-the teacher and the student are all free at that time. When a rule is broken, the API answers
-`409 Conflict` with the reason in `detail`; an unknown lesson gives `404 Not Found` and malformed
-input gives `422`.
+the teacher and the student are all free at that time. Errors carry the reason in `detail`:
+
+| Status | Meaning | Examples |
+|---|---|---|
+| `422 Unprocessable Content` | the request itself is invalid | duration not 30, 45, 60 or 90; start time in the past; unknown payment method; a student, teacher or room that does not exist; malformed JSON |
+| `409 Conflict` | the request is valid, but the current state does not allow it | the room, teacher or student is not free; cancelling or completing a lesson that is not booked; paying a lesson that is not completed or already paid |
+| `404 Not Found` | the lesson does not exist | `POST /api/lessons/9999/cancel` |
 
 Examples for macOS, Linux and Git Bash:
 
@@ -279,11 +283,13 @@ changing the services. Neo4j is filled by an export of the same data (`db/genera
 | Data Mapper (ORM) | SQLAlchemy models in `app/models.py` | maps classes to tables (object-relational mapping) |
 
 **Behaviour.** The [activity diagram](diagrams/05_activity_book_lesson.svg) models booking a
-lesson: the API validates the request (the duration must be 30, 45, 60 or 90 minutes), checks that
-the room, the teacher and the student are free, creates the lesson with the status `booked`, saves
-a notification and sends a confirmation e-mail; a failed check returns error 409 with the reason.
-The three availability checks are independent, so they are modelled as parallel actions (fork and
-join).
+lesson: the API validates the request (the duration must be 30, 45, 60 or 90 minutes and the start
+must lie in the future), checks that the room, the teacher and the student are free, creates the
+lesson with the status `booked`, saves a notification and sends a confirmation e-mail. The two
+failures are different errors: an invalid request returns 422, and a room, teacher or student that
+is not free returns 409 with the reason. Each failure has its own action and final node, because in
+UML an action with two incoming flows would wait for both (an implicit join). The three
+availability checks are independent, so they are modelled as parallel actions (fork and join).
 
 ![State machine diagram](diagrams/06_state_machine_lesson.svg)
 
@@ -327,8 +333,15 @@ inv noRoomConflict: Lesson.allInstances()->forAll(o |
 
 context PaymentService::pay(l : Lesson, method : String) : Payment
 pre: l.status = LessonStatus::completed and l.payment->isEmpty()
-post: l.payment = result and result.amount = l.teacher.hourlyRate * l.durationMin / 60
+post: l.payment = result
+      and result.amount = (l.teacher.hourlyRate * l.durationMin / 60 * 100).round() / 100
 ```
+
+The correct amount is a postcondition of `pay`, not an invariant of `Payment`. The amount is a
+historical fact (see [the relational data model](#4-relational-data-model)): it must be correct at
+the moment of payment and must not change when the teacher's rate changes later, so an invariant
+`amount = hourlyRate * durationMin / 60` would be broken by the first change of a rate. The amount
+is rounded to 0.01; OCL `round()` rounds halves up, and so does `PaymentService`.
 
 | Constraint | Rule | Enforced by |
 |---|---|---|
@@ -336,7 +349,7 @@ post: l.payment = result and result.amount = l.teacher.hourlyRate * l.durationMi
 | `allowedDuration` | a lesson lasts 30, 45, 60 or 90 minutes | `CHECK` constraint in the database and `BookingService` |
 | `ratingRange` | a rating is between 1 and 5 | `CHECK` constraint in the database |
 | `paidOnlyIfDone` | only a completed lesson can have a payment | `PaymentService` |
-| `correctAmount` | the amount is hourly rate × duration / 60 | `PaymentService` |
+| postcondition of `pay` | the amount is hourly rate × duration / 60 at the moment of payment, rounded to 0.01 | `PaymentService` |
 | `noRoomConflict` | two active lessons in the same room do not overlap | `BookingService` |
 | `cancelMail` | a cancellation e-mail exists only for a cancelled lesson | `BookingService` |
 | `mailBeforeLesson` | every e-mail is sent before the lesson starts | `BookingService` |
@@ -429,7 +442,7 @@ described under [SQL queries Q1 to Q6](#sql-queries-q1-to-q6).
 | Q3 | `LEFT JOIN` anti-join | completed lessons that are not paid yet |
 | Q4 | CTE with a window function (`RANK() OVER`) | each student's main teacher (most lessons) |
 | Q5 | `NOT EXISTS` subquery | rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00 |
-| Q6 | index and execution plan (`EXPLAIN ANALYZE`) | one teacher's lessons in December |
+| Q6 | index and execution plan (`EXPLAIN ANALYZE`) | one teacher's lessons in December (`>= '2026-12-01'` and `< '2027-01-01'`, so the whole of 31 December counts) |
 
 Q6 shows that the planner uses the composite index (`teacher_id`, `start_time`) instead of reading
 the whole table (sequential scan). The index is a B-tree, so an equality on the first column and a

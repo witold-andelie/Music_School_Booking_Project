@@ -8,7 +8,7 @@ digraph activity_book_lesson {
     start    [shape=point, width=0.25];
     select   [label="Student selects\nteacher, room, time, duration"];
     validate [label="API validates request"];
-    duration [shape=diamond, style=filled, fillcolor="#fff4d6", label="duration in\n{30,45,60,90}?"];
+    duration [shape=diamond, style=filled, fillcolor="#fff4d6", label="duration in\n{30,45,60,90} and\nstart in the future?"];
 
     // the three availability checks are independent: fork / join
     fork     [shape=box, style=filled, fillcolor=black, label="", width=3.2, height=0.06, fixedsize=true];
@@ -20,17 +20,21 @@ digraph activity_book_lesson {
     allfree  [shape=diamond, style=filled, fillcolor="#fff4d6", label="all free?"];
     create   [label="Create Lesson\nstatus = booked"];
     notify   [label="Save notification +\nsend confirmation e-mail"];
-    error    [label="Return error 409\n(reason)", style="rounded,filled", fillcolor="#fce8e6"];
+    // two separate error actions: an action with two incoming flows would be an implicit join in UML
+    invalid  [label="Return error 422\n(invalid request)", style="rounded,filled", fillcolor="#fce8e6"];
+    busy     [label="Return error 409\n(reason)", style="rounded,filled", fillcolor="#fce8e6"];
     end_ok   [shape=point, width=0.2, peripheries=2];
-    end_err  [shape=point, width=0.2, peripheries=2];
+    end_inv  [shape=point, width=0.2, peripheries=2];
+    end_busy [shape=point, width=0.2, peripheries=2];
 
     start -> select -> validate -> duration;
     duration -> fork [label="yes"];
-    duration -> error [label="no"];
+    duration -> invalid [label="no"];
     fork -> {room teacher student} -> join;
     join -> allfree;
     allfree -> create [label="yes"];
-    allfree -> error [label="no"];
+    allfree -> busy [label="no"];
     create -> notify -> end_ok;
-    error -> end_err;
+    invalid -> end_inv;
+    busy -> end_busy;
 }
