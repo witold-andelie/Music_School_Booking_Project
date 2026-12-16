@@ -10,7 +10,7 @@ JOIN teacher t ON t.teacher_id = l.teacher_id
 JOIN room    r ON r.room_id    = l.room_id
 WHERE l.status = 'booked'
   AND l.start_time >= '2026-11-24' AND l.start_time < '2026-12-01'
-ORDER BY l.start_time;
+ORDER BY l.start_time, r.name;
 
 -- Q2 Aggregation + HAVING: revenue and average rating per teacher
 SELECT t.first_name || ' ' || t.last_name AS teacher,
@@ -48,7 +48,7 @@ FROM counts c
 JOIN student s ON s.student_id = c.student_id
 JOIN teacher t ON t.teacher_id = c.teacher_id
 WHERE c.rnk = 1
-ORDER BY c.lessons DESC;
+ORDER BY c.lessons DESC, student;
 
 -- Q5 NOT EXISTS subquery: rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00
 SELECT r.name, r.capacity
@@ -59,7 +59,8 @@ WHERE r.capacity >= 3
       WHERE l.room_id = r.room_id
         AND l.status <> 'cancelled'
         AND l.start_time < TIMESTAMP '2026-12-02 17:00'
-        AND l.start_time + l.duration_min * INTERVAL '1 minute' > TIMESTAMP '2026-12-02 16:00');
+        AND l.start_time + l.duration_min * INTERVAL '1 minute' > TIMESTAMP '2026-12-02 16:00')
+ORDER BY r.name;
 
 -- Q6 Index + execution plan: one teacher's lessons in December
 EXPLAIN ANALYZE

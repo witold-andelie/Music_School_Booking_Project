@@ -10,6 +10,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 from models import Lesson, LessonStatus, Notification, Payment
 
@@ -19,6 +20,13 @@ if TYPE_CHECKING:
 log = logging.getLogger("musicschool")
 
 ALLOWED_DURATIONS = {30, 45, 60, 90}
+SCHOOL_TZ = ZoneInfo("Europe/Prague")
+
+
+def now() -> datetime:
+    """Current local time of the school. Lesson times are stored without a time zone, as Prague local
+    time, so they must not be compared with the clock of the container (UTC)."""
+    return datetime.now(SCHOOL_TZ).replace(tzinfo=None)
 
 
 # --- pure functions (lambda calculus, section 2) ---
@@ -88,7 +96,7 @@ class BookingService:
              duration_min: int) -> Lesson:
         if duration_min not in ALLOWED_DURATIONS:
             raise InvalidRequestError("duration must be 30, 45, 60 or 90 minutes")
-        if start_time <= datetime.now():
+        if start_time <= now():
             raise InvalidRequestError("a lesson can be booked only in the future")
         for name, column, value in (("room", "room_id", room_id), ("teacher", "teacher_id", teacher_id),
                                     ("student", "student_id", student_id)):
@@ -104,7 +112,7 @@ class BookingService:
         lesson = self._get(lesson_id)
         if lesson.status != LessonStatus.booked:
             raise ConflictError("only a booked lesson can be cancelled")
-        if lesson.start_time <= datetime.now():
+        if lesson.start_time <= now():
             raise ConflictError("the lesson has already started")
         lesson.status = LessonStatus.cancelled
         self._notify(lesson, "cancellation")
@@ -114,7 +122,7 @@ class BookingService:
         lesson = self._get(lesson_id)
         if lesson.status != LessonStatus.booked:
             raise ConflictError("only a booked lesson can be completed")
-        if lesson.start_time > datetime.now():
+        if lesson.start_time > now():
             raise ConflictError("the lesson has not started yet")
         lesson.status = LessonStatus.completed
         return lesson
@@ -127,7 +135,7 @@ class BookingService:
 
     def _notify(self, lesson: Lesson, type: str) -> None:
         """Save the notification and send the e-mail (external e-mail service)."""
-        self.notifications.add(Notification(lesson=lesson, type=type, sent_at=datetime.now()))
+        self.notifications.add(Notification(lesson=lesson, type=type, sent_at=now()))
         log.info("e-mail service: %s e-mail to %s (lesson %s)", type, lesson.student.email, lesson.lesson_id)
 
 
@@ -150,4 +158,4 @@ class PaymentService:
         if not strategy.pay(amount):
             raise ConflictError("the payment was not accepted")
         return self.payments.add(Payment(lesson=lesson, amount=amount, method=strategy.method,
-                                         paid_at=datetime.now()))
+                                         paid_at=now()))

@@ -483,7 +483,7 @@ UNWIND [
   {id: 428, student: 19, teacher: 2, room: 1, start: '2026-12-18T19:00', durationMin: 45, status: 'booked'}
 ] AS row
 MATCH (s:Student {id: row.student}), (t:Teacher {id: row.teacher}), (r:Room {id: row.room})
-CREATE (s)-[:BOOKED]->(l:Lesson {id: row.id, start: datetime(row.start), durationMin: row.durationMin,
+CREATE (s)-[:BOOKED]->(l:Lesson {id: row.id, start: localdatetime(row.start), durationMin: row.durationMin,
                                  status: row.status, paidAmount: row.paidAmount, rating: row.rating})
        -[:WITH]->(t),
        (l)-[:IN]->(r);

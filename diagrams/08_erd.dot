@@ -37,6 +37,7 @@ digraph erd {
         <TR><TD ALIGN="LEFT">start_time</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">TIMESTAMP</FONT></TD></TR>
         <TR><TD ALIGN="LEFT">duration_min</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">INT CHECK</FONT></TD></TR>
         <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">VARCHAR(10) CHECK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT" COLSPAN="2"><FONT COLOR="#555555">EXCLUDE overlap per room / teacher / student</FONT></TD></TR>
         </TABLE>>];
     payment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
         <TR><TD COLSPAN="2" BGCOLOR="#e6f4ea"><B>payment</B></TD></TR>
@@ -52,6 +53,7 @@ digraph erd {
         <TR><TD ALIGN="LEFT" PORT="lesson_id"><I>FK</I>lesson_id</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">INT UNIQUE</FONT></TD></TR>
         <TR><TD ALIGN="LEFT">rating</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">INT CHECK 1-5</FONT></TD></TR>
         <TR><TD ALIGN="LEFT">comment</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">TEXT</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT" COLSPAN="2"><FONT COLOR="#555555">TRIGGER: only a completed lesson</FONT></TD></TR>
         </TABLE>>];
     notification [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
         <TR><TD COLSPAN="2" BGCOLOR="#e6f4ea"><B>notification</B></TD></TR>

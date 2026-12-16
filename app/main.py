@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from models import Lesson, Payment
 from repositories import LessonRepository, NotificationRepository, PaymentRepository
-from services import BookingService, ConflictError, InvalidRequestError, NotFoundError, PaymentService
+from services import BookingService, ConflictError, InvalidRequestError, NotFoundError, PaymentService, now
 
 logging.basicConfig(level=logging.INFO)
 
@@ -65,18 +65,26 @@ def not_found(request: Request, exc: NotFoundError):
     return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
+RESOURCE_CONSTRAINTS = {"lesson_room_free": "room", "lesson_teacher_free": "teacher", "lesson_student_free": "student"}
+
+
 @app.exception_handler(IntegrityError)
 def integrity(request: Request, exc: IntegrityError):
     # a student / teacher / room that does not exist (foreign key violation) makes the request invalid: 422;
-    # any other violated constraint is a conflict with the stored data: 409
-    status = 422 if getattr(exc.orig, "pgcode", None) == "23503" else 409
+    # an overlap refused by an exclusion constraint (two bookings at the same moment) and any other
+    # violated constraint are conflicts with the stored data: 409
+    code = getattr(exc.orig, "pgcode", None)
+    constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+    if code == "23P01" and constraint in RESOURCE_CONSTRAINTS:
+        return JSONResponse(status_code=409, content={"detail": f"the {RESOURCE_CONSTRAINTS[constraint]} is not free at this time"})
+    status = 422 if code == "23503" else 409
     return JSONResponse(status_code=status, content={"detail": str(exc.orig).splitlines()[0]})
 
 
 @app.get("/api/schedule")
 def schedule(start: date | None = None, db: Session = Depends(get_db)):
     """Booked lessons of one week from `start` (default today)."""
-    return LessonRepository(db).upcoming(start or date.today())
+    return LessonRepository(db).upcoming(start or now().date())
 
 
 @app.post("/api/lessons", status_code=201)

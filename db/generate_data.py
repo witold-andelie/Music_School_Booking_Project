@@ -193,7 +193,7 @@ def write_cypher(students, teachers, lessons):
                  "start": f"{l['start']:%Y-%m-%dT%H:%M}", "durationMin": l["minutes"], "status": l["status"],
                  "paidAmount": l["paid"], "rating": l["rating"]} for i, l in enumerate(lessons, 1)],
                "MATCH (s:Student {id: row.student}), (t:Teacher {id: row.teacher}), (r:Room {id: row.room})\n"
-               "CREATE (s)-[:BOOKED]->(l:Lesson {id: row.id, start: datetime(row.start), durationMin: row.durationMin,\n"
+               "CREATE (s)-[:BOOKED]->(l:Lesson {id: row.id, start: localdatetime(row.start), durationMin: row.durationMin,\n"
                "                                 status: row.status, paidAmount: row.paidAmount, rating: row.rating})\n"
                "       -[:WITH]->(t),\n"
                "       (l)-[:IN]->(r)"),

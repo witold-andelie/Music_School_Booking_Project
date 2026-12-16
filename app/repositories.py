@@ -17,7 +17,7 @@ JOIN teacher t ON t.teacher_id = l.teacher_id
 JOIN room    r ON r.room_id    = l.room_id
 WHERE l.status = 'booked'
   AND l.start_time >= :start AND l.start_time < :end
-ORDER BY l.start_time
+ORDER BY l.start_time, r.name
 """)
 
 LONGEST_LESSON = timedelta(minutes=90)

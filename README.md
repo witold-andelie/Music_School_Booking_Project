@@ -38,6 +38,7 @@ methods are described in [Project description and methodology](#project-descript
   - [4. Relational data model](#4-relational-data-model)
   - [5. SQL queries](#5-sql-queries)
   - [6. Graph data model and Cypher](#6-graph-data-model-and-cypher)
+  - [Known limitations](#known-limitations)
 - [Sample data](#sample-data)
 - [Repository layout](#repository-layout)
 - [Diagrams](#diagrams)
@@ -187,8 +188,8 @@ published.
 | `POST /api/lessons/{id}/complete` | | marks a booked lesson that has started as completed |
 | `POST /api/lessons/{id}/payment` | `method`: `card` or `cash` | pays a completed lesson that is not paid yet (status 201) |
 
-`start_time` is a date and time without a time zone, for example `2027-03-01T16:00:00`, and must
-lie in the future. `duration_min` must be 30, 45, 60 or 90. A booking is accepted only if the room,
+`start_time` is the school's local time (Europe/Prague) without a time zone, for example
+`2027-03-01T16:00:00`, and must lie in the future. `duration_min` must be 30, 45, 60 or 90. A booking is accepted only if the room,
 the teacher and the student are all free at that time. Errors carry the reason in `detail`:
 
 | Status | Meaning | Examples |
@@ -321,15 +322,19 @@ the active lessons, as `isFree` does. `revenue` corresponds to SQL query Q2: fil
 `JOIN`, map = `SELECT amount`, fold = `SUM`.
 
 **Formal specification with OCL.** The business rules are written as OCL invariants and as pre- and
-postconditions of the service operations. Two examples from the specification:
+postconditions of the service operations. Examples from the specification:
 
 ```text
 context Lesson
-inv noRoomConflict: Lesson.allInstances()->forAll(o |
-    (o <> self and o.room = self.room
-     and o.status <> LessonStatus::cancelled
-     and self.status <> LessonStatus::cancelled)
+inv noResourceClash: Lesson.allInstances()->forAll(o |
+    (o <> self and o.status <> LessonStatus::cancelled
+     and self.status <> LessonStatus::cancelled
+     and (o.room = self.room or o.teacher = self.teacher
+          or o.student = self.student))
     implies (o.endTime() <= self.startTime or self.endTime() <= o.startTime))
+
+context Feedback
+inv ratedOnlyIfDone: self.lesson.status = LessonStatus::completed
 
 context PaymentService::pay(l : Lesson, method : String) : Payment
 pre: l.status = LessonStatus::completed and l.payment->isEmpty()
@@ -350,13 +355,19 @@ is rounded to 0.01; OCL `round()` rounds halves up, and so does `PaymentService`
 | `ratingRange` | a rating is between 1 and 5 | `CHECK` constraint in the database |
 | `paidOnlyIfDone` | only a completed lesson can have a payment | `PaymentService` |
 | postcondition of `pay` | the amount is hourly rate × duration / 60 at the moment of payment, rounded to 0.01 | `PaymentService` |
-| `noRoomConflict` | two active lessons in the same room do not overlap | `BookingService` |
+| `noResourceClash` | active lessons of the same room, teacher or student do not overlap | exclusion constraints `lesson_room_free`, `lesson_teacher_free` and `lesson_student_free` in the database, which hold even for simultaneous bookings; `BookingService` checks first to give a clear message |
+| `ratedOnlyIfDone` | only a completed lesson can be rated | trigger `feedback_completed` in the database |
 | `cancelMail` | a cancellation e-mail exists only for a cancelled lesson | `BookingService` |
 | `mailBeforeLesson` | every e-mail is sent before the lesson starts | `BookingService` |
 | pre- and postconditions of `book`, `cancel` and `pay` | for example, a new lesson is `booked` and has a booking e-mail | `BookingService` and `PaymentService` |
 
 In addition, `UNIQUE (lesson_id, type)` in the table `notification` allows only one e-mail of each
 type per lesson.
+
+The time rules (`[startTime <= now]`, `mailBeforeLesson`, booking only in the future) compare lesson
+times with the school's clock. Lesson times are stored without a time zone as Prague local time, so
+`now()` in `app/services.py` returns the current time in Europe/Prague, not the UTC clock of the
+container.
 
 ### 3. Deployment and operation
 
@@ -427,7 +438,11 @@ amount paid must stay the same.
 **Keys and integrity:** surrogate primary keys (`SERIAL`); natural candidate keys protected by
 `UNIQUE`; `UNIQUE` on `payment.lesson_id` and `feedback.lesson_id` implements the 1 : 0..1
 cardinality; `notification` is 1 : N (one lesson, several e-mails); `CHECK` constraints protect the
-domains. The indexes on (`teacher_id`, `start_time`), (`room_id`, `start_time`) and (`student_id`)
+domains. Three exclusion constraints (`EXCLUDE USING gist`, extension `btree_gist`) forbid
+overlapping active lessons of one room, teacher or student, using the half-open period
+`tsrange(start_time, start_time + duration_min minutes)`, so back-to-back lessons are allowed. A
+trigger allows feedback only for a completed lesson, a rule that spans two tables and therefore
+cannot be a `CHECK` constraint. The indexes on (`teacher_id`, `start_time`), (`room_id`, `start_time`) and (`student_id`)
 serve the schedule and availability queries.
 
 ### 5. SQL queries
@@ -437,11 +452,11 @@ described under [SQL queries Q1 to Q6](#sql-queries-q1-to-q6).
 
 | Query | Technique | Question |
 |---|---|---|
-| Q1 | join of 4 tables | next week's schedule |
+| Q1 | join of 4 tables | next week's schedule, sorted by time and room |
 | Q2 | aggregation with `HAVING` | revenue and average rating per teacher |
 | Q3 | `LEFT JOIN` anti-join | completed lessons that are not paid yet |
-| Q4 | CTE with a window function (`RANK() OVER`) | each student's main teacher (most lessons) |
-| Q5 | `NOT EXISTS` subquery | rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00 |
+| Q4 | CTE with a window function (`RANK() OVER`) | each student's main teacher (most lessons), sorted by lessons and student; a student with a tie has two main teachers, which is why there are 22 rows for 20 students |
+| Q5 | `NOT EXISTS` subquery | rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00, sorted by name |
 | Q6 | index and execution plan (`EXPLAIN ANALYZE`) | one teacher's lessons in December (`>= '2026-12-01'` and `< '2027-01-01'`, so the whole of 31 December counts) |
 
 Q6 shows that the planner uses the composite index (`teacher_id`, `start_time`) instead of reading
@@ -463,17 +478,19 @@ The graph holds the same data as PostgreSQL (`graph/01_import.cypher`), mapped b
   (student to lesson), `:WITH` (lesson to teacher) and `:IN` (lesson to room);
 - payment and feedback (1 : 0..1) become the optional properties `paidAmount` and `rating` of
   `Lesson`, because a graph does not need separate nodes for data that is never traversed;
-- notifications are not imported, because they are only an operational log.
+- notifications are not imported, because they are only an operational log;
+- lesson times become `localdatetime` values: like `TIMESTAMP` in PostgreSQL they are local school
+  time without a time zone.
 
 The six queries in `graph/02_queries.cypher`:
 
 | Query | Technique | Question |
 |---|---|---|
-| C1 | pattern matching instead of 3 joins; same result as Q1 | next week's schedule |
+| C1 | pattern matching instead of 3 joins; same result and order as Q1 | next week's schedule |
 | C2 | same result as Q2 | revenue and average rating per teacher |
 | C3 | same result as Q3 | completed lessons that are not paid |
-| C4 | traversal (2 hops) | students who share a teacher with Anna Novak |
-| C5 | recommendation (multi-hop) | teachers of Eva's classmates whom Eva has never had |
+| C4 | traversal (2 hops) | students who share a teacher with Anna Novak (sorted lists) |
+| C5 | recommendation (multi-hop); `WITH DISTINCT` before the aggregation, so that every lesson counts once in the average | teachers of Eva's classmates whom Eva has never had |
 | C6 | shortest path | the shortest path between two students through shared teachers and lessons |
 
 The comparison of the two databases:
@@ -489,6 +506,18 @@ The comparison of the two databases:
 
 For example, C1 and Q1 give the same schedule: SQL needs 3 joins, while Cypher describes one
 pattern. C6, the shortest path between two students, would need a recursive CTE in SQL.
+
+### Known limitations
+
+- The design class diagram does not show `LessonRepository.upcoming()`, which runs the schedule
+  query (Q1) for the web page.
+- The transition "after 1 year / archive" of the state machine is part of the model only; the
+  application does not archive lessons.
+- Q2 and C2 average the ratings of paid lessons only, and C4 and C5 also count cancelled lessons.
+  With the sample data this makes no difference: every rated lesson is paid, and leaving out
+  cancelled lessons does not change C4 or C5.
+- C6 returns one shortest path; if several paths have the same length, Neo4j may return any of
+  them.
 
 ## Sample data
 
