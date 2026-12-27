@@ -1,4 +1,4 @@
-// State machine diagram of Lesson (section 2) - render: dot -Tsvg 06_state_machine_lesson.dot -o 06_state_machine_lesson.svg
+// State machine diagram of Lesson - render: dot -Tsvg state_machine_lesson.dot -o state_machine_lesson.svg
 digraph state_machine_lesson {
     graph [label="State Machine Diagram - Lesson", labelloc=t, fontname="Helvetica", fontsize=12,
            rankdir=LR, compound=true, nodesep=0.35, ranksep=0.6];
@@ -23,7 +23,7 @@ digraph state_machine_lesson {
 
     start -> booked [label="book()\n[room, teacher, student free]"];
     booked -> completed_start [lhead=cluster_completed, label="complete()\n[startTime <= now]"];
-    booked -> cancelled [label="cancel()"];
+    booked -> cancelled [label="cancel()\n[startTime > now]"];
     paid -> end [ltail=cluster_completed, label="after 1 year\n/ archive"];
     cancelled -> end;
 }

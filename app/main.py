@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from models import Lesson, Payment
 from repositories import LessonRepository, NotificationRepository, PaymentRepository
-from services import BookingService, ConflictError, InvalidRequestError, NotFoundError, PaymentService, now
+from services import BookingService, ConflictError, InvalidRequestError, NotFoundError, PaymentService
 
 logging.basicConfig(level=logging.INFO)
 
@@ -84,7 +84,7 @@ def integrity(request: Request, exc: IntegrityError):
 @app.get("/api/schedule")
 def schedule(start: date | None = None, db: Session = Depends(get_db)):
     """Booked lessons of one week from `start` (default today)."""
-    return LessonRepository(db).upcoming(start or now().date())
+    return BookingService(LessonRepository(db), NotificationRepository(db)).schedule(start)
 
 
 @app.post("/api/lessons", status_code=201)

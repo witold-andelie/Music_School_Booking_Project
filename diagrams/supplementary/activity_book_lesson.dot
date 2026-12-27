@@ -1,4 +1,4 @@
-// Activity diagram "Book a lesson" (section 2) - render: dot -Tsvg 05_activity_book_lesson.dot -o 05_activity_book_lesson.svg
+// Activity diagram "Book a lesson" - render: dot -Tsvg activity_book_lesson.dot -o activity_book_lesson.svg
 digraph activity_book_lesson {
     graph [label="Activity Diagram - Book a lesson", labelloc=t, fontname="Helvetica", fontsize=14,
            nodesep=0.45, ranksep=0.4];
@@ -7,8 +7,9 @@ digraph activity_book_lesson {
 
     start    [shape=point, width=0.25];
     select   [label="Student selects\nteacher, room, time, duration"];
-    validate [label="API validates request"];
-    duration [shape=diamond, style=filled, fillcolor="#fff4d6", label="duration in\n{30,45,60,90} and\nstart in the future?"];
+    validate [label="API validates the request:\nduration 30, 45, 60 or 90 min,\nstart in the future"];
+    // decision nodes stay empty: the conditions are guards in square brackets on the outgoing arrows
+    valid    [shape=diamond, style=filled, fillcolor="#fff4d6", label="", width=0.6, height=0.45];
 
     // the three availability checks are independent: fork / join
     fork     [shape=box, style=filled, fillcolor=black, label="", width=3.2, height=0.06, fixedsize=true];
@@ -17,7 +18,7 @@ digraph activity_book_lesson {
     student  [label="check student free"];
     join     [shape=box, style=filled, fillcolor=black, label="", width=3.2, height=0.06, fixedsize=true];
 
-    allfree  [shape=diamond, style=filled, fillcolor="#fff4d6", label="all free?"];
+    allfree  [shape=diamond, style=filled, fillcolor="#fff4d6", label="", width=0.6, height=0.45];
     create   [label="Create Lesson\nstatus = booked"];
     notify   [label="Save notification +\nsend confirmation e-mail"];
     // two separate error actions: an action with two incoming flows would be an implicit join in UML
@@ -27,13 +28,13 @@ digraph activity_book_lesson {
     end_inv  [shape=point, width=0.2, peripheries=2];
     end_busy [shape=point, width=0.2, peripheries=2];
 
-    start -> select -> validate -> duration;
-    duration -> fork [label="yes"];
-    duration -> invalid [label="no"];
+    start -> select -> validate -> valid;
+    valid -> fork [label=" [valid]"];
+    valid -> invalid [label="  [invalid]"];
     fork -> {room teacher student} -> join;
     join -> allfree;
-    allfree -> create [label="yes"];
-    allfree -> busy [label="no"];
+    allfree -> create [label=" [all free]"];
+    allfree -> busy [label="  [not all free]"];
     create -> notify -> end_ok;
     invalid -> end_inv;
     busy -> end_busy;

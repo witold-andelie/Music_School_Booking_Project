@@ -33,7 +33,7 @@ RETURN t.name AS teacher, collect(other.name) AS classmates
 ORDER BY teacher;
 
 // C5 recommendation (multi-hop): teachers of Eva's classmates whom Eva has never had
-MATCH (eva:Student {name:'Eva Prochazka'})-[:BOOKED]->(:Lesson)-[:WITH]->(t:Teacher)
+MATCH (eva:Student {name:'Eva Prochazka'})-[:BOOKED]->(:Lesson)-[:WITH]->(:Teacher)
       <-[:WITH]-(:Lesson)<-[:BOOKED]-(other:Student)-[:BOOKED]->(l:Lesson)-[:WITH]->(rec:Teacher)
 WHERE other <> eva
   AND NOT EXISTS { (eva)-[:BOOKED]->(:Lesson)-[:WITH]->(rec) }
@@ -43,5 +43,5 @@ RETURN rec.name AS recommendedTeacher, count(DISTINCT other) AS students,
 ORDER BY students DESC, recommendedTeacher;
 
 // C6 shortest path between two students through shared teachers/lessons
-MATCH p = shortestPath((a:Student {name:'Anna Novak'})-[*..16]-(b:Student {name:'Lukas Fiala'}))
+MATCH p = shortestPath((:Student {name:'Anna Novak'})-[*..16]-(:Student {name:'Lukas Fiala'}))
 RETURN [n IN nodes(p) | coalesce(n.name, 'Lesson ' + toString(n.id))] AS path;

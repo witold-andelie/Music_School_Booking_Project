@@ -1,0 +1,80 @@
+% Component diagram: the parts of the software and their main dependencies
+% render: pdflatex component.tex, then pdftocairo -svg component.pdf component.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds,calc}
+
+% colours as in the class diagram: boundary, control, entity
+\definecolor{boundary}{HTML}{FCE4D6}
+\definecolor{control}{HTML}{FFF2CC}
+\definecolor{entity}{HTML}{DDEBF7}
+\definecolor{line}{HTML}{333F50}
+
+% \component{node}{position}{fill colour}{name}{second line}
+\newcommand{\component}[5]{%
+  \node[component, fill=#3] (#1) at (#2)
+    {\guillemotleft component\guillemotright\\[0.5pt]{\bfseries\small #4}\\[0.5pt]#5};
+  \pic at ($(#1.north east)+(-0.22,-0.21)$) {icon};}
+% \package{lower left corner}{upper right corner}{name}: a rectangle with a tab
+\newcommand{\package}[3]{%
+  \draw[line, fill=black!2] (#1) rectangle (#2);
+  \node[draw=line, fill=black!2, anchor=south west, inner xsep=6pt, inner ysep=3.5pt, outer sep=0pt,
+        font=\bfseries\small] at (#1 |- #2) {#3};}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    every path/.style={line width=0.6pt},
+    component/.style={rectangle, draw=line, align=center, minimum width=2.75cm, minimum height=1.12cm,
+                      inner xsep=5pt, inner ysep=3pt, font=\fontsize{7.6}{9.3}\selectfont},
+    uses/.style={draw=line, dashed, -{Straight Barb[length=4pt, width=6pt]}},
+    provides/.style={draw=line},
+    lab/.style={font=\fontsize{7.6}{9}\selectfont, inner sep=2.5pt},
+    icon/.pic={\draw[line, fill=white, line width=0.5pt] (-0.07,-0.11) rectangle (0.11,0.11);
+               \draw[line, fill=white, line width=0.5pt] (-0.13,0.025) rectangle (-0.01,0.075);
+               \draw[line, fill=white, line width=0.5pt] (-0.13,-0.075) rectangle (-0.01,-0.025);}]
+
+  \package{-1.75,-1.0}{1.75,1.0}{Presentation}
+  \package{4.6,-2.5}{18.75,2.5}{Booking API}
+
+  \component{web}{0,0}{boundary}{Web UI}{web/index.html}
+  \component{controllers}{6.35,0}{white}{API Controllers}{app/main.py}
+  \component{booking}{9.95,1.5}{control}{BookingService}{app/services.py}
+  \component{payment}{9.95,-1.5}{control}{PaymentService}{app/services.py}
+  \component{repos}{13.35,0}{white}{Repositories}{app/repositories.py}
+  \component{orm}{17.1,0}{entity}{ORM Models}{app/models.py}
+
+  % outside the API: databases, sample data and the two external systems
+  \component{postgres}{21.4,0}{white}{PostgreSQL}{main database}
+  \component{generator}{21.4,-2.2}{white}{Data Generator}{db/generate\_data.py}
+  \component{neo4j}{21.4,-4.4}{white}{Neo4j}{graph database}
+  \component{email}{9.95,4.3}{white}{E-mail Service}{external}
+  \component{gateway}{9.95,-4.4}{white}{Payment Gateway}{external}
+
+  % the API provides the interface (ball and solid line), the web page uses it (dashed arrow)
+  \node[circle, draw=line, fill=white, minimum size=0.3cm, inner sep=0pt] (rest) at (3.85,0) {};
+  \node[lab, above=1pt] at (rest.north) {REST /api};
+  \draw[provides] (controllers.west) -- (rest);
+  \draw[uses] (web.east) -- node[lab, below, pos=0.58] {HTTP/JSON} (rest);
+
+  % the controllers create the repositories and pass them to the services
+  \draw[uses] (controllers.north) |- (booking.west);
+  \draw[uses] (controllers.south) |- (payment.west);
+  \draw[uses] (controllers.east) -- node[lab, above, pos=0.5] {creates} (repos.west);
+  \draw[uses] ($(booking.east)+(0,-0.2)$) -| (repos.north);
+  \draw[uses] ($(payment.east)+(0,0.2)$) -| (repos.south);
+  \draw[uses] ($(booking.east)+(0,0.2)$) -| (orm.north);
+  \draw[uses] ($(payment.east)+(0,-0.2)$) -| (orm.south);
+  \draw[uses] (repos.east) -- (orm.west);
+  \draw[uses] (orm.east) -- node[lab, above, pos=0.6] {SQL} (postgres.west);
+  \draw[uses] (booking.north) -- node[lab, right, pos=0.7] {notify} (email.south);
+  \draw[uses] (payment.south) -- node[lab, right, pos=0.7] {PaymentStrategy} (gateway.north);
+
+  % one script writes the sample data of both databases
+  \draw[uses] (generator.north) -- node[lab, right] {02\_seed.sql} (postgres.south);
+  \draw[uses] (generator.south) -- node[lab, right] {01\_import.cypher} (neo4j.north);
+\end{tikzpicture}
+\end{document}

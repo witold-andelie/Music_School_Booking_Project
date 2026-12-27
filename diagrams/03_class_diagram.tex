@@ -1,0 +1,113 @@
+% Class diagram with the three stereotypes boundary, control and entity
+% render: pdflatex 03_class_diagram.tex, then pdftocairo -svg 03_class_diagram.pdf 03_class_diagram.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.multipart,backgrounds,calc}
+
+\definecolor{boundary}{HTML}{FCE4D6}
+\definecolor{control}{HTML}{FFF2CC}
+\definecolor{entity}{HTML}{DDEBF7}
+\definecolor{line}{HTML}{333F50}
+
+% \class{node}{stereotype}{class name}{position}{text width}{attributes}{operations}
+\newcommand{\class}[7]{%
+  \node[class, text width=#5, rectangle split part fill={#2,white,white}] (#1) at (#4)
+    {\makebox[#5][c]{\guillemotleft#2\guillemotright}\\[0.5pt]\makebox[#5][c]{\bfseries\small #3}%
+     \nodepart{two}\raggedright #6%
+     \nodepart{three}\raggedright #7};
+  \pic at ($(#1.north east)+(-0.25,-0.24)$) {#2};}
+\newcommand{\none}{\vspace*{-4pt}} % empty compartment
+% reading direction of an association name
+\newcommand{\rdir}{\,{\tiny$\blacktriangleright$}}
+\newcommand{\ldir}{{\tiny$\blacktriangleleft$}\,}
+\newcommand{\udir}{\,{\tiny$\blacktriangle$}}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    class/.style={rectangle split, rectangle split parts=3, draw=line, line width=0.6pt,
+                  anchor=north, inner xsep=4pt, inner ysep=3pt, font=\fontsize{7.6}{9.3}\selectfont},
+    every path/.style={line width=0.6pt},
+    assoc/.style={draw=line},
+    uses/.style={draw=line, dashed, -{Straight Barb[length=4pt, width=6pt]}},
+    generalises/.style={draw=line, -{Triangle[length=7pt, width=8pt, open, fill=white]}},
+    lab/.style={font=\fontsize{7.6}{9}\selectfont, inner sep=2pt},
+    % the icons of the three stereotypes
+    boundary/.pic={\draw[line] (0.03,0) circle (0.095) (-0.065,0) -- (-0.16,0) (-0.16,-0.095) -- (-0.16,0.095);},
+    control/.pic={\draw[line] (0,0) circle (0.095); \draw[line] (0.055,0.15) -- (-0.01,0.095) -- (0.055,0.04);},
+    entity/.pic={\draw[line] (0,0.01) circle (0.095) (-0.095,-0.085) -- (0.095,-0.085);}]
+
+  % ---- boundary: contact with users and external systems
+  \class{web}{boundary}{WebPage}{3.6,0}{3.4cm}
+    {week: Date\\ book: Form\\ pay: Form}
+    {+ loadSchedule()\\ + lessonAction(id, action)}
+  \class{strategy}{boundary}{\itshape PaymentStrategy}{14.35,0}{3.3cm}
+    {method: String}
+    {\itshape + pay(amount): Boolean}
+  \class{card}{boundary}{CardPayment}{12.75,-3.75}{2.7cm}
+    {method = "card"}
+    {+ pay(amount): Boolean}
+  \class{cash}{boundary}{CashPayment}{15.9,-3.75}{2.7cm}
+    {method = "cash"}
+    {+ pay(amount): Boolean}
+
+  % ---- control: business rules
+  \class{bs}{control}{BookingService}{3.6,-3.75}{4.9cm}
+    {\none}
+    {+ schedule(start): List\\ + book(studentId, teacherId, roomId,\\ \hspace*{1.2em}startTime, durationMin): Lesson\\ + cancel(lessonId): Lesson\\ + complete(lessonId): Lesson\\ \textminus{} notify(lesson, type)}
+  \class{ps}{control}{PaymentService}{8.85,-3.75}{3.9cm}
+    {\none}
+    {+ pay(lessonId, method): Payment}
+
+  % ---- entity: persistent data, one table each
+  \class{notification}{entity}{Notification}{1.75,-8.3}{2.9cm}
+    {notificationId: Integer\\ type: String\\ sentAt: DateTime}
+    {\none}
+  \class{lesson}{entity}{Lesson}{7.6,-8.3}{3.6cm}
+    {lessonId: Integer\\ startTime: DateTime\\ durationMin: Integer\\ status: \{booked, completed,\\ \hspace*{1.2em}cancelled\}}
+    {+ endTime(): DateTime}
+  \class{payment}{entity}{Payment}{14.35,-7.1}{2.9cm}
+    {paymentId: Integer\\ amount: Decimal\\ method: String\\ paidAt: DateTime}
+    {\none}
+  \class{feedback}{entity}{Feedback}{14.35,-9.95}{2.9cm}
+    {feedbackId: Integer\\ rating: Integer\\ comment: String [0..1]}
+    {\none}
+  \class{student}{entity}{Student}{2.6,-12.7}{3.1cm}
+    {studentId: Integer\\ firstName: String\\ lastName: String\\ email: String\\ birthDate: Date}
+    {\none}
+  \class{teacher}{entity}{Teacher}{7.6,-12.7}{3.1cm}
+    {teacherId: Integer\\ firstName: String\\ lastName: String\\ email: String\\ hourlyRate: Decimal}
+    {\none}
+  \class{room}{entity}{Room}{12.6,-12.7}{3.1cm}
+    {roomId: Integer\\ name: String\\ capacity: Integer}
+    {\none}
+
+  % ---- boundary <-> control -> entity; a boundary class never reaches an entity directly
+  \draw[uses] (web.south) -- node[lab, right] {calls} (bs.north);
+  \draw[uses] (web.east |- 0,-0.95) -| node[lab, above, pos=0.25] {calls} (7.9,0 |- ps.north);
+  \draw[uses] (10.0,0 |- ps.north) |- node[lab, above, pos=0.75] {uses} (strategy.west |- 0,-0.95);
+  \draw[generalises] (card.north) -- ++(0,0.75) -| (strategy.south);
+  \draw[assoc] (cash.north) -- ++(0,0.75) -| (strategy.south);
+  \draw[uses] (1.75,0 |- bs.south) -- node[lab, right] {creates} (notification.north);
+  \draw[uses] (6.0,0 |- bs.south) -- node[lab, left] {creates, changes} (6.0,0 |- lesson.north);
+  \draw[uses] (8.4,0 |- ps.south) -- node[lab, right, pos=0.75] {reads} (8.4,0 |- lesson.north);
+  \draw[uses] (10.5,0 |- ps.south) |- node[lab, above, pos=0.77] {creates} (payment.west |- 0,-7.7);
+
+  % ---- associations between entities
+  \draw[assoc] (lesson.west |- 0,-9.5) -- node[lab, above] {\ldir is announced by}
+       node[lab, below, pos=0.12] {1} node[lab, below, pos=0.82] {1..2} (notification.east |- 0,-9.5);
+  \draw[assoc] (lesson.east |- 0,-9.0) -- node[lab, above] {is paid by\rdir}
+       node[lab, below, pos=0.07] {1} node[lab, below, pos=0.9] {0..1} (payment.west |- 0,-9.0);
+  \draw[assoc] (lesson.east |- 0,-10.7) -- node[lab, above] {is rated by\rdir}
+       node[lab, below, pos=0.07] {1} node[lab, below, pos=0.9] {0..1} (feedback.west |- 0,-10.7);
+  \draw[assoc] (6.4,0 |- lesson.south) -- node[lab, left, pos=0.4] {0..*} (6.4,-12.05) -- node[lab, above] {books\rdir} (2.6,-12.05)
+       -- node[lab, right, pos=0.5] {1} (student.north);
+  \draw[assoc] (lesson.south) -- node[lab, right, pos=0.2] {0..*} node[lab, right, pos=0.52] {gives\udir} node[lab, right, pos=0.83] {1} (teacher.north);
+  \draw[assoc] (8.9,0 |- lesson.south) -- node[lab, right, pos=0.4] {0..*} (8.9,-12.05) -- node[lab, above] {takes place in\rdir} (12.6,-12.05)
+       -- node[lab, right, pos=0.5] {1} (room.north);
+\end{tikzpicture}
+\end{document}

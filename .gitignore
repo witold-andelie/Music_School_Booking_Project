@@ -4,3 +4,12 @@ __pycache__/
 
 # local Docker Compose changes, e.g. another host port (see README, Troubleshooting)
 docker-compose.override.yml
+
+# LaTeX build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+/diagrams/**/*.pdf

@@ -1,0 +1,63 @@
+% Table diagram of the relational database (PostgreSQL, 3NF), the same tables as in db/01_schema.sql
+% render: pdflatex 04_table_diagram.tex, then pdftocairo -svg 04_table_diagram.pdf 04_table_diagram.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds}
+
+\definecolor{head}{HTML}{DDEBF7}
+\definecolor{line}{HTML}{333F50}
+\newcommand{\rowheight}{0.42}
+
+% \dbtable{node}{title}{x}{y}{key width}{column width}{type width}{key/column/type, ...}
+% defines the coordinates <node>-<row>-w and <node>-<row>-e for the references
+\newcommand{\dbtable}[8]{%
+  \pgfmathsetmacro{\tw}{#5+#6+#7}
+  \fill[head] (#3,#4) rectangle ++(\tw,-\rowheight);
+  \node[font=\bfseries\small] at (#3+\tw/2,#4-\rowheight/2) {#2\strut};
+  \foreach \k/\n/\t [count=\i] in {#8} {
+    \pgfmathsetmacro{\yy}{#4-\i*\rowheight-\rowheight/2}
+    \draw[line!35, line width=0.3pt] (#3,\yy+\rowheight/2) -- ++(\tw,0);
+    \node[cell, font=\bfseries\fontsize{7}{8}\selectfont] at (#3,\yy) {\k};
+    \node[cell] at (#3+#5,\yy) {\n};
+    \node[cell, text=black!65] at (#3+#5+#6,\yy) {\t};
+    \coordinate (#1-\i-w) at (#3,\yy);
+    \coordinate (#1-\i-e) at (#3+\tw,\yy);
+    \xdef\rows{\i}}
+  \pgfmathsetmacro{\th}{(\rows+1)*\rowheight}
+  \draw[line!35, line width=0.3pt] (#3+#5,#4-\rowheight) -- (#3+#5,#4-\th) (#3+#5+#6,#4-\rowheight) -- (#3+#5+#6,#4-\th);
+  \draw[line, line width=0.7pt] (#3,#4) rectangle ++(\tw,-\th) (#3,#4-\rowheight) -- ++(\tw,0);}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    cell/.style={anchor=west, inner xsep=3pt, inner ysep=0pt, font=\fontsize{7.8}{9}\selectfont},
+    reference/.style={draw=line, line width=0.7pt, -{Stealth[length=6pt, width=5pt]}},
+    mult/.style={font=\fontsize{7.8}{9}\selectfont, inner sep=2pt}]
+
+  \dbtable{student}{student}{0}{0}{0.62}{1.75}{2.15}
+    {PK/student\_id/SERIAL, /first\_name/VARCHAR(50), /last\_name/VARCHAR(50), UK/email/VARCHAR(100), /birth\_date/DATE}
+  \dbtable{teacher}{teacher}{0}{-3.08}{0.62}{1.75}{2.15}
+    {PK/teacher\_id/SERIAL, /first\_name/VARCHAR(50), /last\_name/VARCHAR(50), UK/email/VARCHAR(100), /hourly\_rate/{NUMERIC(8,2)}}
+  \dbtable{room}{room}{0}{-6.16}{0.62}{1.75}{2.15}
+    {PK/room\_id/SERIAL, UK/name/VARCHAR(30), /capacity/INT}
+  \dbtable{lesson}{lesson}{6.1}{-2.24}{0.62}{1.95}{2.0}
+    {PK/lesson\_id/SERIAL, FK/student\_id/INT, FK/teacher\_id/INT, FK/room\_id/INT, /start\_time/TIMESTAMP, /duration\_min/INT, /status/VARCHAR(10)}
+  \dbtable{payment}{payment}{12.2}{0}{0.98}{1.95}{2.05}
+    {PK/payment\_id/SERIAL, {FK, UK}/lesson\_id/INT, /amount/{NUMERIC(8,2)}, /method/VARCHAR(10), /paid\_at/TIMESTAMP}
+  \dbtable{feedback}{feedback}{12.2}{-3.08}{0.98}{1.95}{2.05}
+    {PK/feedback\_id/SERIAL, {FK, UK}/lesson\_id/INT, /rating/INT, /comment/{TEXT, nullable}}
+  \dbtable{notification}{notification}{12.2}{-5.74}{0.98}{1.95}{2.05}
+    {PK/notification\_id/SERIAL, {FK, UK}/lesson\_id/INT, UK/type/VARCHAR(12), /sent\_at/TIMESTAMP}
+
+  % references: from the foreign key to the primary key
+  \draw[reference] (lesson-2-w) node[mult, above left] {0..*} -- (5.3,0 |- lesson-2-w) |- node[mult, above, pos=0.93] {1} (student-1-e);
+  \draw[reference] (lesson-3-w) node[mult, above left] {0..*} -- node[mult, above, pos=0.88] {1} (teacher-1-e);
+  \draw[reference] (lesson-4-w) node[mult, above left] {0..*} -- (5.3,0 |- lesson-4-w) |- node[mult, above, pos=0.93] {1} (room-1-e);
+  \draw[reference] (payment-2-w) node[mult, above left] {0..1} -- (11.45,0 |- payment-2-w) |- (lesson-1-e);
+  \draw[reference] (feedback-2-w) node[mult, above left] {0..1} -- (11.45,0 |- feedback-2-w) |- node[mult, above, pos=0.9] {1} (lesson-1-e);
+  \draw[reference] (notification-2-w) node[mult, above left] {1..2} -- (11.45,0 |- notification-2-w) |- (lesson-1-e);
+\end{tikzpicture}
+\end{document}

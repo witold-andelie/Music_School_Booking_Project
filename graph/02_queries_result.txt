@@ -1,0 +1,126 @@
+Results of the Cypher queries in graph/02_queries.cypher, printed by cypher-shell (Neo4j 5, sample data of
+graph/01_import.cypher). The lines with the running times are left out.
+
+
+C1 (same as SQL Q1) next week's schedule - pattern matching instead of 3 JOINs
+
++---------------------------------------------------------------------+
+| start            | student             | teacher         | room     |
++---------------------------------------------------------------------+
+| 2026-11-24T14:00 | "Ema Marek"         | "Jana Mala"     | "Room A" |
+| 2026-11-24T15:00 | "Adam Jelinek"      | "Hana Cermak"   | "Room A" |
+| 2026-11-24T15:00 | "Ondrej Ruzicka"    | "Jana Mala"     | "Room B" |
+| 2026-11-24T15:00 | "Vojtech Dolezal"   | "Jiri Navratil" | "Room C" |
+| 2026-11-24T18:00 | "Adam Jelinek"      | "Jana Mala"     | "Room C" |
+| 2026-11-24T19:00 | "Anna Novak"        | "Milan Urban"   | "Room A" |
+| 2026-11-25T14:00 | "Klara Vesely"      | "Pavel Zeman"   | "Room A" |
+| 2026-11-25T15:00 | "Anna Novak"        | "Jana Mala"     | "Room A" |
+| 2026-11-25T15:00 | "Filip Pospisil"    | "Jiri Navratil" | "Room B" |
+| 2026-11-25T15:00 | "Eva Prochazka"     | "Marie Kolar"   | "Room D" |
+| 2026-11-25T18:00 | "Ema Marek"         | "Hana Cermak"   | "Room A" |
+| 2026-11-25T19:00 | "Nela Kral"         | "Pavel Zeman"   | "Room A" |
+| 2026-11-26T14:00 | "Karolina Sedlacek" | "Jana Mala"     | "Room A" |
+| 2026-11-26T15:00 | "Jan Novotny"       | "Milan Urban"   | "Room A" |
+| 2026-11-26T15:00 | "Lukas Fiala"       | "Marie Kolar"   | "Room B" |
+| 2026-11-26T18:00 | "Vojtech Dolezal"   | "Pavel Zeman"   | "Room A" |
+| 2026-11-26T19:00 | "Martin Horak"      | "Jana Mala"     | "Room A" |
+| 2026-11-27T14:00 | "Nela Kral"         | "Marie Kolar"   | "Room A" |
+| 2026-11-27T14:00 | "Jakub Cerny"       | "Hana Cermak"   | "Room B" |
+| 2026-11-27T15:00 | "Tereza Nemec"      | "Jana Mala"     | "Studio" |
+| 2026-11-27T18:00 | "Lucie Dvorak"      | "Pavel Zeman"   | "Room A" |
+| 2026-11-27T18:00 | "Petr Svoboda"      | "Hana Cermak"   | "Room B" |
+| 2026-11-27T19:00 | "Karolina Sedlacek" | "Pavel Zeman"   | "Room A" |
+| 2026-11-30T14:00 | "Sofie Hajek"       | "Pavel Zeman"   | "Room A" |
+| 2026-11-30T15:00 | "Barbora Benes"     | "Marie Kolar"   | "Room A" |
+| 2026-11-30T18:00 | "Petr Svoboda"      | "Milan Urban"   | "Room A" |
+| 2026-11-30T19:00 | "David Pokorny"     | "Hana Cermak"   | "Room A" |
++---------------------------------------------------------------------+
+
+27 rows
+
+
+C2 (same as SQL Q2) revenue and average rating per teacher
+
++-----------------------------------------------------+
+| teacher         | paidLessons | revenue | avgRating |
++-----------------------------------------------------+
+| "Jana Mala"     | 67          | 40050.0 | 4.42      |
+| "Pavel Zeman"   | 62          | 35000.0 | 4.2       |
+| "Hana Cermak"   | 48          | 27200.0 | 4.85      |
+| "Marie Kolar"   | 39          | 25025.0 | 3.7       |
+| "Milan Urban"   | 31          | 11750.0 | 3.93      |
+| "Jiri Navratil" | 20          | 11212.5 | 4.57      |
++-----------------------------------------------------+
+
+6 rows
+
+
+C3 (same as SQL Q3) completed lessons that are not paid
+
++-------------------------------------------------------+
+| lesson | student             | lessonDate | amountDue |
++-------------------------------------------------------+
+| 6      | "Anna Novak"        | 2026-09-01 | 250.0     |
+| 50     | "Karolina Sedlacek" | 2026-09-11 | 525.0     |
+| 58     | "Vojtech Dolezal"   | 2026-09-15 | 650.0     |
+| 71     | "Martin Horak"      | 2026-09-17 | 300.0     |
+| 72     | "Nela Kral"         | 2026-09-18 | 825.0     |
+| 79     | "Barbora Benes"     | 2026-09-21 | 550.0     |
+| 89     | "Anna Novak"        | 2026-09-23 | 450.0     |
+| 96     | "Lukas Fiala"       | 2026-09-24 | 275.0     |
+| 111    | "Ondrej Ruzicka"    | 2026-09-29 | 450.0     |
+| 118    | "Eva Prochazka"     | 2026-09-30 | 825.0     |
+| 134    | "Petr Svoboda"      | 2026-10-05 | 500.0     |
+| 139    | "Vojtech Dolezal"   | 2026-10-06 | 650.0     |
+| 152    | "Martin Horak"      | 2026-10-08 | 300.0     |
+| 166    | "Vojtech Dolezal"   | 2026-10-13 | 650.0     |
+| 174    | "Nela Kral"         | 2026-10-14 | 350.0     |
+| 190    | "Ema Marek"         | 2026-10-20 | 600.0     |
+| 204    | "Lukas Fiala"       | 2026-10-22 | 275.0     |
+| 216    | "David Pokorny"     | 2026-10-26 | 600.0     |
+| 225    | "Filip Pospisil"    | 2026-10-28 | 487.5     |
+| 245    | "Adam Jelinek"      | 2026-11-03 | 800.0     |
+| 250    | "Klara Vesely"      | 2026-11-04 | 525.0     |
+| 255    | "Nela Kral"         | 2026-11-04 | 350.0     |
+| 272    | "Adam Jelinek"      | 2026-11-10 | 800.0     |
+| 278    | "Anna Novak"        | 2026-11-11 | 450.0     |
+| 289    | "Jakub Cerny"       | 2026-11-13 | 400.0     |
+| 300    | "Ondrej Ruzicka"    | 2026-11-17 | 450.0     |
+| 317    | "Tereza Nemec"      | 2026-11-20 | 900.0     |
++-------------------------------------------------------+
+
+27 rows
+
+
+C4 traversal (2 hops): students who share a teacher with Anna Novak
+
++----------------------------------------------------------------------------------------------------------------------+
+| teacher       | classmates                                                                                           |
++----------------------------------------------------------------------------------------------------------------------+
+| "Jana Mala"   | ["Adam Jelinek", "Ema Marek", "Karolina Sedlacek", "Martin Horak", "Ondrej Ruzicka", "Tereza Nemec"] |
+| "Milan Urban" | ["Jan Novotny", "Petr Svoboda"]                                                                      |
++----------------------------------------------------------------------------------------------------------------------+
+
+2 rows
+
+
+C5 recommendation (multi-hop): teachers of Eva's classmates whom Eva has never had
+
++-------------------------------------------+
+| recommendedTeacher | students | avgRating |
++-------------------------------------------+
+| "Pavel Zeman"      | 1        | 5.0       |
++-------------------------------------------+
+
+1 row
+
+
+C6 shortest path between two students through shared teachers/lessons
+
++-----------------------------------------------------------------------------------------------+
+| path                                                                                          |
++-----------------------------------------------------------------------------------------------+
+| ["Anna Novak", "Lesson 386", "Jana Mala", "Lesson 111", "Room B", "Lesson 96", "Lukas Fiala"] |
++-----------------------------------------------------------------------------------------------+
+
+1 row

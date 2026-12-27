@@ -12,12 +12,23 @@ builds software that digitalises the school's three business processes:
 2. **Running the lesson**: the teacher marks the lesson as completed, and the student can rate it.
 3. **Paying**: a completed lesson is paid by card through an external payment gateway, or in cash.
 
-The system is modelled in six parts: the system context, the software architecture and design
-with a formal specification (lambda calculus and OCL), the deployment, and two data models, a
-relational database (PostgreSQL) for the daily operation and a graph database (Neo4j) for analytics
-and recommendations. The repository contains every model as a diagram, together with the working
-application built from the models. The whole system starts with one Docker Compose command. The
-methods are described in [Project description and methodology](#project-description-and-methodology).
+The system is modelled with OPM (Object-Process Methodology) and with a UML class diagram. Its data
+are stored in a relational database (PostgreSQL) in third normal form. The sample data are also loaded
+into a graph database (Neo4j), which answers questions about connections between people. The repository
+contains the models, both databases with their queries and results, and a working application that
+starts with one Docker Compose command.
+
+## What the examination asks for
+
+| Required | Where to find it |
+|---|---|
+| OPM model | [2. OPM model](#2-opm-model): [system diagram](diagrams/01_opm_sd.svg), [in-zoomed process](diagrams/02_opm_sd1.svg) |
+| Class diagram with all three stereotypes | [3. Class diagram](#3-class-diagram): [diagram](diagrams/03_class_diagram.svg) |
+| Table diagram and normalisation | [4. Relational database](#4-relational-database): [diagram](diagrams/04_table_diagram.svg), [schema](db/01_schema.sql) |
+| SQL queries and their results | [5. SQL queries](#5-sql-queries): [queries](db/03_queries.sql), [results](db/03_queries_result.txt) |
+| Cypher queries and their results | [6. Graph database and Cypher queries](#6-graph-database-and-cypher-queries): [queries](graph/02_queries.cypher), [results](graph/02_queries_result.txt) |
+
+## Technology
 
 | Part | Technology |
 |---|---|
@@ -29,16 +40,18 @@ methods are described in [Project description and methodology](#project-descript
 
 ## Contents
 
+- [What the examination asks for](#what-the-examination-asks-for)
 - [Quick start](#quick-start)
 - [Try it out](#try-it-out)
 - [Project description and methodology](#project-description-and-methodology)
-  - [1. System context model](#1-system-context-model)
-  - [2. Software architecture and design](#2-software-architecture-and-design)
-  - [3. Deployment and operation](#3-deployment-and-operation)
-  - [4. Relational data model](#4-relational-data-model)
+  - [1. The system and its entities](#1-the-system-and-its-entities)
+  - [2. OPM model](#2-opm-model)
+  - [3. Class diagram](#3-class-diagram)
+  - [4. Relational database](#4-relational-database)
   - [5. SQL queries](#5-sql-queries)
-  - [6. Graph data model and Cypher](#6-graph-data-model-and-cypher)
+  - [6. Graph database and Cypher queries](#6-graph-database-and-cypher-queries)
   - [Known limitations](#known-limitations)
+- [Containers and credentials](#containers-and-credentials)
 - [Sample data](#sample-data)
 - [Repository layout](#repository-layout)
 - [Diagrams](#diagrams)
@@ -154,8 +167,9 @@ Windows PowerShell:
 Get-Content db/03_queries.sql | docker compose exec -T db psql -U postgres -d musicschool
 ```
 
-This prints six result tables. On a freshly loaded database they are the results shown in the
-project report, except for the timings in the execution plan of Q6, which change from run to run.
+This prints six result tables. On a freshly loaded database they are the results in
+[db/03_queries_result.txt](db/03_queries_result.txt), except for the costs and times in the execution
+plan of Q6, which can differ from run to run.
 
 PostgreSQL is deliberately not reachable from your machine; only the API container connects to it.
 For an interactive SQL prompt run `docker compose exec db psql -U postgres -d musicschool`
@@ -173,7 +187,9 @@ docker compose exec -T graph cypher-shell -u neo4j -p musicschool --format verbo
 Get-Content graph/02_queries.cypher | docker compose exec -T graph cypher-shell -u neo4j -p musicschool --format verbose
 ```
 
-You can also paste the queries one by one into Neo4j Browser.
+The results are those in [graph/02_queries_result.txt](graph/02_queries_result.txt). You can also paste
+the queries one by one into Neo4j Browser, which draws the result of C6 and similar queries as a graph
+if you return the path itself (`RETURN p`).
 
 ### REST API
 
@@ -220,164 +236,247 @@ with `docker compose logs -f api`.
 
 ## Project description and methodology
 
-The project is organised in six parts. Each part applies its own modelling methods and leaves its
-artefacts in this repository:
+The project has six parts. Each part applies its own methods and leaves its results in this repository:
 
-| Part | Methods | Artefacts |
+| Part | Methods | Files |
 |---|---|---|
-| 1. System context model | UML use case diagram, UML domain class diagram (analysis level) | [use case](diagrams/01_use_case.svg) and [domain class](diagrams/02_domain_class.svg) diagrams |
-| 2. Software architecture and design | layered architecture, design patterns, UML component, design class, activity and state machine diagrams, lambda calculus, OCL | diagrams [03](diagrams/03_component.svg) to [06](diagrams/06_state_machine_lesson.svg), `app/` |
-| 3. Deployment and operation | UML deployment diagram with a UML profile for Docker, Docker Compose, configuration in environment variables (12-factor app) | [deployment diagram](diagrams/07_deployment.svg), `docker-compose.yml` |
-| 4. Relational data model | entity-relationship modelling in crow's foot notation, functional dependencies, normalisation up to BCNF, keys, integrity constraints, indexes | [ERD](diagrams/08_erd.svg), `db/01_schema.sql` |
-| 5. SQL queries | joins, aggregation, anti-join, CTE with a window function, subquery, index and execution plan | `db/03_queries.sql` |
-| 6. Graph data model and Cypher | property graph modelling, Cypher pattern matching, traversals and shortest paths, comparison of the relational and the graph database | [graph model](diagrams/09_graph_model.svg), `graph/` |
+| 1. The system and its entities | description of the business processes, list of the entities | this page |
+| 2. OPM model | Object-Process Methodology (ISO 19450): system diagram, in-zooming, Object-Process Language | diagrams [01](diagrams/01_opm_sd.svg) and [02](diagrams/02_opm_sd1.svg) |
+| 3. Class diagram | UML class diagram with the stereotypes «boundary», «control» and «entity» | diagram [03](diagrams/03_class_diagram.svg), `app/`, `web/` |
+| 4. Relational database | table diagram, functional dependencies, normalisation up to BCNF, keys, integrity constraints, indexes | diagram [04](diagrams/04_table_diagram.svg), `db/01_schema.sql` |
+| 5. SQL queries | joins, aggregation, anti-join, CTE with a window function, subquery, index and execution plan | `db/03_queries.sql`, `db/03_queries_result.txt` |
+| 6. Graph database and Cypher queries | property graph modelling, graph normal forms, pattern matching, traversals and shortest paths, comparison of both databases | diagram [05](diagrams/05_graph_model.svg), `graph/` |
 
-### 1. System context model
+[Supplementary models](diagrams/supplementary/README.md) that the examination does not ask for are in a folder of
+their own: use case, component, activity, state machine and deployment diagram, the design patterns, and a formal
+specification of the business rules with lambda calculus and OCL.
 
-![Use case diagram](diagrams/01_use_case.svg)
+### 1. The system and its entities
 
-The **use case diagram** sets the system boundary. Inside it, the system manages lessons, rooms,
-payments, feedback and notifications. Outside it are two external systems: the payment gateway
-(card payments) and the e-mail service (booking and cancellation confirmations). Three actors use
-the system:
+The system has seven entities. Each of them is an «entity» class in the class diagram and a table in PostgreSQL.
+The table shows how the entities are stored, which operation writes them and which queries read them:
 
-| Actor | Use cases |
+| Entity | Meaning | PostgreSQL | Neo4j | Written by | Read by |
+|---|---|---|---|---|---|
+| Student | person who takes lessons | `student` | node `Student` | sample data | Q1, Q3, Q4; C1, C3 to C6 |
+| Teacher | gives lessons at an hourly rate | `teacher` | node `Teacher` | sample data | Q1 to Q4; C1 to C6 |
+| Room | where lessons take place | `room` | node `Room` | sample data | Q1, Q5; C1, C6 |
+| Lesson | one appointment of a student with a teacher in a room | `lesson` | node `Lesson` with three relationships | `INSERT` by book, `UPDATE` by cancel and complete | Q1 to Q6; C1 to C6 |
+| Payment | money received for a lesson | `payment` | property `paidAmount` of `Lesson` | `INSERT` by pay | Q2, Q3; C2, C3 |
+| Feedback | rating of a lesson | `feedback` | property `rating` of `Lesson` | sample data | Q2; C2, C5 |
+| Notification | e-mail sent about a lesson | `notification` | not in the graph | `INSERT` by book and cancel | |
+
+Lesson is the central entity: it connects a student, a teacher and a room at a given time. A lesson has at most one
+payment and at most one feedback, and one or two notifications (the booking e-mail, plus a cancellation e-mail if the
+lesson is cancelled).
+
+The application covers the booking process from end to end: viewing the schedule, booking with the availability check,
+cancelling, marking a lesson as completed, and paying by card or in cash. The e-mail service and the payment gateway
+are simulated by log messages. Students, teachers, rooms and ratings come from the sample data; the web page has no
+form for them.
+
+### 2. OPM model
+
+Object-Process Methodology shows objects, processes and states in one kind of diagram:
+
+| Symbol | Meaning |
 |---|---|
-| Student | give feedback, browse teachers, book lesson, pay for lesson, view schedule, cancel lesson |
-| Teacher | view schedule, mark lesson completed |
-| Administrator | cancel lesson, manage rooms & teachers, view revenue report |
+| green rectangle | object; a shadow marks a physical object, a dashed border an object outside the system |
+| blue ellipse | process |
+| olive box inside an object | state of the object; a thick border marks the initial state, a double border a final state |
+| line with a black circle | agent: a person who carries the process out |
+| line with a white circle | instrument: a thing the process needs but does not change |
+| arrow | the process creates or changes the object |
+| black triangle | the parts of an object |
+| letter *c* | condition: the process runs only if the object is in this state, otherwise it is skipped |
 
-Every booking always includes the availability check of the room, the teacher and the student
-(«include» relationship).
+![OPM system diagram](diagrams/01_opm_sd.svg)
 
-The application implements the booking process from end to end: viewing the schedule, booking
-with the availability check, cancelling, marking a lesson as completed and paying by card or in
-cash, with the e-mail service and the payment gateway simulated by log messages. The revenue
-report is SQL query Q2 (Cypher query C2), feedback is part of the data model and of the sample data
-(ratings), and browsing teachers and managing rooms and teachers belong to the use case model only.
+The system diagram (SD) has one main process, *Lesson Managing*. Students and teachers handle it, it needs a room and
+the booking system, and it creates lessons, payments, feedback and notifications.
 
-The **domain class diagram** ([02_domain_class.svg](diagrams/02_domain_class.svg)) shows the key
-objects of the problem domain without implementation details: Student, Teacher, Room, Lesson,
-Payment, Feedback and Notification. Lesson is the central object: it connects a student, a teacher
-and a room at a given time. A lesson has at most one payment and at most one feedback (0..1), and
-one or two notifications (the booking e-mail, plus a cancellation e-mail if the lesson is
-cancelled).
+![OPM diagram SD1, Lesson Managing in-zoomed](diagrams/02_opm_sd1.svg)
 
-### 2. Software architecture and design
+SD1 zooms into this process. Time runs from top to bottom, and processes at the same height do not wait for each other.
+*Booking* creates a lesson in the initial state *booked*. From there the lesson is either cancelled or completed. Both
+are final states: no process changes the state after that. Only a completed lesson can be paid and rated. In OPM a
+person can be an agent but not an instrument, so the teacher is linked only to *Completing*, although *Booking* also
+checks that the teacher is free.
 
-![Component diagram](diagrams/03_component.svg)
+Every link also has a sentence in the Object-Process Language (OPL), for example:
 
-**Layered architecture.** The application consists of the layers presentation (web page), API
-controllers, service layer (business rules), repositories (data access), ORM and database. Each
-layer depends only on the layer below, so, for example, the database can be changed without
-changing the services. Neo4j is filled by an export of the same data (`db/generate_data.py` writes
-`graph/01_import.cypher`) and is used for traversal and recommendation queries.
+```text
+Lesson can be booked, which is initial, cancelled, which is final, or completed, which is final.
+Student handles Booking, Cancelling, Paying, and Rating.
+Booking yields Lesson at state booked and Notification.
+Cancelling changes Lesson from booked to cancelled and yields Notification.
+Paying occurs if Lesson is at state completed, otherwise Paying is skipped.
+```
 
-**Design patterns**, shown in the [design class diagram](diagrams/04_design_class.svg):
+### 3. Class diagram
 
-| Pattern | Where | Why |
+![Class diagram with the stereotypes boundary, control and entity](diagrams/03_class_diagram.svg)
+
+Every class has one of three stereotypes, which says what role it plays:
+
+| Stereotype | Role | Classes | Code |
+|---|---|---|---|
+| «boundary» | contact with users and external systems | `WebPage`; `PaymentStrategy` with `CardPayment` and `CashPayment` | `web/index.html`, `app/services.py` |
+| «control» | business rules | `BookingService`, `PaymentService` | `app/services.py` |
+| «entity» | data that must be kept | `Student`, `Teacher`, `Room`, `Lesson`, `Payment`, `Feedback`, `Notification` | `app/models.py`, `db/01_schema.sql` |
+
+A boundary class never reaches an entity directly. Every request goes through a control class, so the rules are always
+applied:
+
+- `BookingService` checks the duration and the start time and that the room, the teacher and the student are free. It
+  creates the lesson and its notification, and it changes a booked lesson to cancelled or completed.
+- `PaymentService` accepts only a completed lesson that is not paid yet, calculates the amount and hands it to the
+  `PaymentStrategy` of the chosen method. A new payment method is a new subclass; `PaymentService` does not change.
+
+The diagram leaves out two technical layers: the REST API (`app/main.py`), through which the web page calls the control
+classes, and the repository classes (`app/repositories.py`), through which the control classes load and save the
+entities. They are described with the
+[component diagram](diagrams/supplementary/README.md#software-architecture-component-diagram).
+
+### 4. Relational database
+
+![Table diagram](diagrams/04_table_diagram.svg)
+
+The table diagram shows the tables of `db/01_schema.sql` with their primary keys (PK), foreign keys (FK) and unique keys
+(UK). Each entity class became a table and each association became a foreign key. In `payment` and `feedback` the foreign
+key is also unique, which limits a lesson to one payment and one feedback. In `notification` the pair
+(`lesson_id`, `type`) is unique, so each type of e-mail is sent once per lesson.
+
+**Normalisation.** To see why the tables are in third normal form (3NF), suppose that everything about a lesson were kept
+in one sheet, as in a spreadsheet. The key is `lesson`, and the braces hold a repeating group:
+
+```text
+Sheet (lesson, start, duration, status, student name, student e-mail, birth date, teacher name, teacher e-mail,
+       hourly rate, room, capacity, amount, method, paid at, rating, comment, {e-mail type, sent at})
+```
+
+| Step | Problem in the sheet | Solution |
 |---|---|---|
-| Layers | the whole API | separation of concerns, easier testing and change |
-| Service Layer | `BookingService`, `PaymentService` | the business rules are in one place, not in the controllers |
-| Repository | `LessonRepository`, `PaymentRepository`, `NotificationRepository` | hides SQL and the ORM from the business logic |
-| Strategy | `PaymentStrategy`, `CardPayment`, `CashPayment` | a new payment method is a new class, with no change of `PaymentService` (open/closed principle) |
-| Data Mapper (ORM) | SQLAlchemy models in `app/models.py` | maps classes to tables (object-relational mapping) |
+| 1NF | The e-mails are a repeating group, and a full name is not an atomic value. | One row per e-mail with the key (lesson, e-mail type); names are split into first and last name. |
+| 2NF | Partial dependencies: only *sent at* depends on the whole key. All other columns depend on the lesson alone, a part of the key. | `notification` becomes a table of its own. |
+| 3NF | Transitive dependencies: lesson → student e-mail → student name, birth date; lesson → teacher e-mail → teacher name, hourly rate; lesson → room → capacity. | `student`, `teacher` and `room` become tables; `lesson` keeps only their keys. |
+| Optional data | Not against 3NF, but amount, method or rating would stay empty for lessons that are not paid or rated. | `payment` and `feedback` become tables, so their columns can be `NOT NULL`. |
 
-**Behaviour.** The [activity diagram](diagrams/05_activity_book_lesson.svg) models booking a
-lesson: the API validates the request (the duration must be 30, 45, 60 or 90 minutes and the start
-must lie in the future), checks that the room, the teacher and the student are free, creates the
-lesson with the status `booked`, saves a notification and sends a confirmation e-mail. The two
-failures are different errors: an invalid request returns 422, and a room, teacher or student that
-is not free returns 409 with the reason. Each failure has its own action and final node, because in
-UML an action with two incoming flows would wait for both (an implicit join). The three
-availability checks are independent, so they are modelled as parallel actions (fork and join).
-
-![State machine diagram](diagrams/06_state_machine_lesson.svg)
-
-The **state machine diagram** models the life cycle of a lesson. A lesson starts in *Booked*. Only
-a booked lesson can be cancelled or completed, and it can be completed only once it has started
-(`[startTime <= now]`). *Completed* is a composite state: the lesson is *Unpaid* until a payment
-exists. "Paid" is not stored as a status value but derived from the existence of a row in
-`payment`, because storing it twice would create redundancy.
-
-**Formal specification with lambda calculus.** The key functions are defined as lambda terms:
+Together with the numeric ids as primary keys, the functional dependencies of the final tables are:
 
 ```text
-price ≡ λr.λd. (r × d) / 60    (r = hourly rate, d = duration in minutes)
-overlap ≡ λa.λb. (start a < end b) ∧ (start b < end a)
-end ≡ λx. start x + duration x
-isFree ≡ λnew.λlessons. not (any (λl. active l ∧ overlap new l) lessons)
-revenue ≡ λt.λps. fold (+) 0 (map amount (filter (λp. teacher p = t) ps))
+student_id      → first_name, last_name, email, birth_date      email → student_id
+teacher_id      → first_name, last_name, email, hourly_rate     email → teacher_id
+room_id         → name, capacity                                name → room_id
+lesson_id       → student_id, teacher_id, room_id, start_time, duration_min, status
+payment_id      → lesson_id, amount, method, paid_at            lesson_id → payment_id
+feedback_id     → lesson_id, rating, comment                    lesson_id → feedback_id
+notification_id → lesson_id, type, sent_at                      (lesson_id, type) → notification_id
 ```
 
-β-reduction for a 45-minute lesson with a teacher whose rate is 600 CZK:
+In every dependency the left side is a key of its table. No column depends on a part of a key or on a column that is not
+a key, so the tables are in 3NF, and in BCNF as well.
 
-```text
-(λr.λd. (r × d) / 60) 600 45 →β (λd. (600 × d) / 60) 45 →β (600 × 45) / 60 = 450
-```
+**Deliberate decision:** `payment.amount` could be calculated from the hourly rate and the duration, but it is not
+redundant. The teacher's rate may change later, and the amount already paid must not change with it. The other way round,
+"paid" is not stored in `lesson.status`, because it follows from the row in `payment`.
 
-`price` and `overlap` are implemented as the pure Python functions `price()` and `overlaps()` in
-`app/services.py`; the availability check `LessonRepository.overlapping()` applies `overlaps()` to
-the active lessons, as `isFree` does. `revenue` corresponds to SQL query Q2: filter = `WHERE` and
-`JOIN`, map = `SELECT amount`, fold = `SUM`.
+**Rules enforced by the database:**
 
-**Formal specification with OCL.** The business rules are written as OCL invariants and as pre- and
-postconditions of the service operations. Examples from the specification:
+- `CHECK` constraints limit the values of durations, statuses, payment methods, ratings, rates, amounts and capacities.
+- Three exclusion constraints (`EXCLUDE USING gist`, extension `btree_gist`) forbid overlapping active lessons of one room,
+  teacher or student, even if two bookings arrive at the same moment. A lesson occupies the half-open period
+  [start, end), so back-to-back lessons are allowed.
+- A trigger accepts feedback only for a completed lesson. This rule spans two tables and therefore cannot be a `CHECK`
+  constraint.
+- The indexes on (`teacher_id`, `start_time`), (`room_id`, `start_time`) and (`student_id`) serve the schedule and
+  availability queries.
 
-```text
-context Lesson
-inv noResourceClash: Lesson.allInstances()->forAll(o |
-    (o <> self and o.status <> LessonStatus::cancelled
-     and self.status <> LessonStatus::cancelled
-     and (o.room = self.room or o.teacher = self.teacher
-          or o.student = self.student))
-    implies (o.endTime() <= self.startTime or self.endTime() <= o.startTime))
+The names after `OCL` in the comments of the schema refer to the
+[OCL constraints](diagrams/supplementary/README.md#formal-specification-with-ocl).
 
-context Feedback
-inv ratedOnlyIfDone: self.lesson.status = LessonStatus::completed
+### 5. SQL queries
 
-context PaymentService::pay(l : Lesson, method : String) : Payment
-pre: l.status = LessonStatus::completed and l.payment->isEmpty()
-post: l.payment = result
-      and result.amount = (l.teacher.hourlyRate * l.durationMin / 60 * 100).round() / 100
-```
+The queries are in [db/03_queries.sql](db/03_queries.sql) and their complete results in
+[db/03_queries_result.txt](db/03_queries_result.txt); how to run them is described under
+[SQL queries Q1 to Q6](#sql-queries-q1-to-q6). Each query demonstrates one technique:
 
-The correct amount is a postcondition of `pay`, not an invariant of `Payment`. The amount is a
-historical fact (see [the relational data model](#4-relational-data-model)): it must be correct at
-the moment of payment and must not change when the teacher's rate changes later, so an invariant
-`amount = hourlyRate * durationMin / 60` would be broken by the first change of a rate. The amount
-is rounded to 0.01; OCL `round()` rounds halves up, and so does `PaymentService`.
+| Query | Technique | Question | Result |
+|---|---|---|---|
+| Q1 | join of 4 tables | next week's schedule, sorted by time and room | 27 lessons |
+| Q2 | aggregation with `HAVING` | revenue and average rating of each teacher who earned more than 10,000 CZK | 6 teachers; Jana Mala is first with 40,050 CZK |
+| Q3 | `LEFT JOIN` anti-join | completed lessons that are not paid yet | 27 lessons |
+| Q4 | CTE with a window function (`RANK() OVER`) | each student's main teacher (most lessons) | 22 rows for 20 students, because two students have two teachers in first place |
+| Q5 | `NOT EXISTS` subquery | rooms for three or more people that are free on 2 December 2026, 16:00-17:00 | Room C and Studio |
+| Q6 | index and execution plan (`EXPLAIN ANALYZE`) | one teacher's lessons in December | 21 lessons, found through the index on (`teacher_id`, `start_time`) instead of reading the whole table |
 
-| Constraint | Rule | Enforced by |
+These queries only read. The operations of the control classes change the data with the following statements. Each
+operation is one transaction, so nothing is saved if a check or a constraint fails:
+
+| Operation | Checks before | Statements that change data |
 |---|---|---|
-| `positiveRate` | a teacher's hourly rate is positive | `CHECK` constraint in the database |
-| `allowedDuration` | a lesson lasts 30, 45, 60 or 90 minutes | `CHECK` constraint in the database and `BookingService` |
-| `ratingRange` | a rating is between 1 and 5 | `CHECK` constraint in the database |
-| `paidOnlyIfDone` | only a completed lesson can have a payment | `PaymentService` |
-| postcondition of `pay` | the amount is hourly rate × duration / 60 at the moment of payment, rounded to 0.01 | `PaymentService` |
-| `noResourceClash` | active lessons of the same room, teacher or student do not overlap | exclusion constraints `lesson_room_free`, `lesson_teacher_free` and `lesson_student_free` in the database, which hold even for simultaneous bookings; `BookingService` checks first to give a clear message |
-| `ratedOnlyIfDone` | only a completed lesson can be rated | trigger `feedback_completed` in the database |
-| `cancelMail` | a cancellation e-mail exists only for a cancelled lesson | `BookingService` |
-| `mailBeforeLesson` | every e-mail is sent before the lesson starts | `BookingService` |
-| pre- and postconditions of `book`, `cancel` and `pay` | for example, a new lesson is `booked` and has a booking e-mail | `BookingService` and `PaymentService` |
+| book | duration and start time are valid; no active lesson of the same room, teacher or student overlaps | `INSERT INTO lesson` with the status `booked`, `INSERT INTO notification` with the type `booking` |
+| cancel | the lesson is `booked` and has not started yet | `UPDATE lesson SET status` to `cancelled`, `INSERT INTO notification` with the type `cancellation` |
+| complete | the lesson is `booked` and has started | `UPDATE lesson SET status` to `completed` |
+| pay | the lesson is `completed` and has no payment | `INSERT INTO payment`, amount = hourly rate × minutes / 60 |
 
-In addition, `UNIQUE (lesson_id, type)` in the table `notification` allows only one e-mail of each
-type per lesson.
+The web page shows the schedule with Q1: `BookingService.schedule()` runs it through `LessonRepository.upcoming()` with the
+chosen week. The other operations use the SQLAlchemy classes in `app/models.py`, which write the SQL; for example,
+`lesson.teacher.hourly_rate` becomes a `SELECT` on `teacher`.
 
-The time rules (`[startTime <= now]`, `mailBeforeLesson`, booking only in the future) compare lesson
-times with the school's clock. Lesson times are stored without a time zone as Prague local time, so
-`now()` in `app/services.py` returns the current time in Europe/Prague, not the UTC clock of the
-container.
+### 6. Graph database and Cypher queries
 
-### 3. Deployment and operation
+![Graph model](diagrams/05_graph_model.svg)
 
-![Deployment diagram](diagrams/07_deployment.svg)
+The left side shows the model (`?` marks an optional property), the right side lesson 325 of the sample data. The graph
+holds the same data as PostgreSQL (`graph/01_import.cypher`):
 
-The deployment diagram uses a **UML profile for Docker**: the stereotypes «device», «container»,
-«network», «volume», «artifact» and «mount», the communication stereotypes «HTTP», «TCP/SQL» and
-«Bolt/HTTP», and tagged values in braces (image, ports, env, healthcheck, networks, dependsOn) for
-the Docker properties that standard UML does not have. `docker-compose.yml` implements the
-diagram:
+- rows of `student`, `teacher`, `room` and `lesson` become nodes, and the three foreign keys of `lesson` become the
+  relationships `:BOOKED` (student to lesson), `:WITH` (lesson to teacher) and `:IN` (lesson to room);
+- payment and feedback become the optional properties `paidAmount` and `rating` of `Lesson`, because no query has to pass
+  through them;
+- notifications are not in the graph, because they are only a log;
+- lesson times become `localdatetime` values: like `TIMESTAMP` in PostgreSQL they are local school time without a time
+  zone.
+
+**Graph normal forms.** The graph is in the third of the four graph normal forms of
+[Merunka, Wijekoon and Beránek (2024)](https://doi.org/10.1007/978-3-031-61003-5_21): no node repeats an attribute, the
+same data are stored only once, and no node holds data that do not depend on it. For the fourth form, students and
+teachers would share a label `Person`, because both have a name.
+
+The queries are in [graph/02_queries.cypher](graph/02_queries.cypher) and their complete results in
+[graph/02_queries_result.txt](graph/02_queries_result.txt); how to run them is described under
+[Cypher queries C1 to C6](#cypher-queries-c1-to-c6):
+
+| Query | Technique | Question | Result |
+|---|---|---|---|
+| C1 | one pattern instead of 3 joins | next week's schedule | the same 27 lessons as Q1 |
+| C2 | `WITH` for grouping | revenue and average rating of each teacher | the same values as Q2 |
+| C3 | missing property | completed lessons that are not paid | the same 27 lessons as Q3 |
+| C4 | traversal | students who share a teacher with Anna Novak | 6 students of Jana Mala, 2 of Milan Urban |
+| C5 | recommendation over several steps; `WITH DISTINCT` makes every lesson count once in the average | teachers of students who share a teacher with Eva Prochazka, but whom she has never had | Pavel Zeman |
+| C6 | shortest path | how Anna Novak and Lukas Fiala are connected | a path of 6 relationships through Jana Mala and Room B |
+
+The comparison of the two databases:
+
+| | PostgreSQL (relational) | Neo4j (graph) |
+|---|---|---|
+| Relationship | foreign key value, resolved at query time by a join | stored link between two nodes |
+| Schema | fixed schema, strong constraints (`CHECK`, foreign keys, `UNIQUE`) | flexible (optional properties), fewer constraints |
+| Query language | SQL: sets, joins, `GROUP BY` | Cypher: patterns such as `(a)-[:R]->(b)`, traversals, paths |
+| Strong in | transactions, reports (Q2, Q3), integrity | questions over several steps: recommendations (C5), paths (C6) |
+| Weak in | paths of variable length (recursive CTEs, many self-joins) | strict integrity rules |
+| In this project | main database (bookings, payments) | questions about connections, loaded with the same sample data |
+
+### Known limitations
+
+- Ratings exist only in the database: the API and the web page have no function for entering them, and `app/models.py` has
+  no class for `feedback`.
+- Q2 and C2 average the ratings of paid lessons only, and C4 and C5 also count cancelled lessons. With the sample data
+  this makes no difference: every rated lesson is paid, and leaving out cancelled lessons does not change C4 or C5.
+- C6 returns one shortest path; if several paths have the same length, Neo4j may return any of them.
+
+## Containers and credentials
 
 | Container | Image | Role | Port on your machine |
 |---|---|---|---|
@@ -386,19 +485,6 @@ diagram:
 | `db` | postgres:16 | relational database, initialised from `db/01_schema.sql` and `db/02_seed.sql` | none |
 | `graph` | neo4j:5 | graph database for analytics and recommendations | 7474 (Browser), 7687 (Bolt) |
 
-Design decisions for the operation:
-
-- **Network separation:** `web` and `api` share the network `frontnet`; `api`, `db` and `graph`
-  share the network `backnet`. The database is only in `backnet`, so the browser cannot reach
-  PostgreSQL; only the API is in both networks.
-- **Persistence:** the named volumes `pgdata` and `neo4jdata` keep the data when containers are
-  recreated.
-- **Start order:** the API starts only when the database is healthy (`pg_isready` health check).
-- **Configuration:** the connection string is passed in the environment variable `DATABASE_URL`
-  (12-factor app).
-- **Initialisation:** the SQL files mounted into `/docker-entrypoint-initdb.d` create the schema
-  and the data on the first start.
-
 The credentials are meant for local development only:
 
 | Database | User | Password | Database name |
@@ -406,118 +492,8 @@ The credentials are meant for local development only:
 | PostgreSQL | `postgres` | `postgres` | `musicschool` |
 | Neo4j | `neo4j` | `musicschool` | |
 
-### 4. Relational data model
-
-![Entity-relationship diagram](diagrams/08_erd.svg)
-
-The entity-relationship diagram in crow's foot notation defines seven tables: `student`,
-`teacher`, `room`, `lesson`, `payment`, `feedback` and `notification`. The design is justified
-with functional dependencies and normal forms. The main functional dependencies are:
-
-```text
-student_id      → first_name, last_name, email, birth_date      email → student_id (candidate key)
-teacher_id      → first_name, last_name, email, hourly_rate
-room_id         → name, capacity                                 name → room_id
-lesson_id       → student_id, teacher_id, room_id, start_time, duration_min, status
-payment_id      → lesson_id, amount, method, paid_at             lesson_id → payment_id (UNIQUE)
-feedback_id     → lesson_id, rating, comment                     lesson_id → feedback_id (UNIQUE)
-notification_id → lesson_id, type, sent_at                       (lesson_id, type) → notification_id (UNIQUE)
-```
-
-| Normal form | Why the schema satisfies it |
-|---|---|
-| 1NF | All values are atomic: for example, the e-mails sent about a lesson are not a list inside `lesson` but separate rows in `notification`. |
-| 2NF | All primary keys have one column, so no attribute can depend on only a part of a key. In `notification`, `sent_at` depends on the whole composite candidate key (`lesson_id`, `type`), not only on `lesson_id`. |
-| 3NF | There are no transitive dependencies: for example, the teacher's `hourly_rate` is stored only in `teacher`, not in `lesson` (`lesson_id → teacher_id → hourly_rate` would be transitive). The payment status is not stored in `lesson`. |
-| BCNF | Every determinant is a candidate key: the ids, the e-mails, the room name, `lesson_id` in `payment` and `feedback`, and (`lesson_id`, `type`) in `notification`. |
-
-**Deliberate decision:** `payment.amount` is stored although it can be calculated from rate ×
-duration. It is not redundancy but a historical fact: when the teacher's rate changes later, the
-amount paid must stay the same.
-
-**Keys and integrity:** surrogate primary keys (`SERIAL`); natural candidate keys protected by
-`UNIQUE`; `UNIQUE` on `payment.lesson_id` and `feedback.lesson_id` implements the 1 : 0..1
-cardinality; `notification` is 1 : N (one lesson, several e-mails); `CHECK` constraints protect the
-domains. Three exclusion constraints (`EXCLUDE USING gist`, extension `btree_gist`) forbid
-overlapping active lessons of one room, teacher or student, using the half-open period
-`tsrange(start_time, start_time + duration_min minutes)`, so back-to-back lessons are allowed. A
-trigger allows feedback only for a completed lesson, a rule that spans two tables and therefore
-cannot be a `CHECK` constraint. The indexes on (`teacher_id`, `start_time`), (`room_id`, `start_time`) and (`student_id`)
-serve the schedule and availability queries.
-
-### 5. SQL queries
-
-Each of the six queries in `db/03_queries.sql` demonstrates one technique; how to run them is
-described under [SQL queries Q1 to Q6](#sql-queries-q1-to-q6).
-
-| Query | Technique | Question |
-|---|---|---|
-| Q1 | join of 4 tables | next week's schedule, sorted by time and room |
-| Q2 | aggregation with `HAVING` | revenue and average rating per teacher |
-| Q3 | `LEFT JOIN` anti-join | completed lessons that are not paid yet |
-| Q4 | CTE with a window function (`RANK() OVER`) | each student's main teacher (most lessons), sorted by lessons and student; a student with a tie has two main teachers, which is why there are 22 rows for 20 students |
-| Q5 | `NOT EXISTS` subquery | rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00, sorted by name |
-| Q6 | index and execution plan (`EXPLAIN ANALYZE`) | one teacher's lessons in December (`>= '2026-12-01'` and `< '2027-01-01'`, so the whole of 31 December counts) |
-
-Q6 shows that the planner uses the composite index (`teacher_id`, `start_time`) instead of reading
-the whole table (sequential scan). The index is a B-tree, so an equality on the first column and a
-range on the second column can be found directly; a table with only a few rows would be read
-sequentially, because that is cheaper.
-
-In the application the same data are accessed through the SQLAlchemy classes in `app/models.py`;
-for example, `lesson.teacher.hourly_rate` is translated by the ORM into a join or an extra `SELECT`.
-Q1 is used in `LessonRepository.upcoming()` as plain SQL.
-
-### 6. Graph data model and Cypher
-
-![Graph data model](diagrams/09_graph_model.svg)
-
-The graph holds the same data as PostgreSQL (`graph/01_import.cypher`), mapped by three rules:
-
-- rows of `lesson` become `Lesson` nodes, and foreign keys become relationships: `:BOOKED`
-  (student to lesson), `:WITH` (lesson to teacher) and `:IN` (lesson to room);
-- payment and feedback (1 : 0..1) become the optional properties `paidAmount` and `rating` of
-  `Lesson`, because a graph does not need separate nodes for data that is never traversed;
-- notifications are not imported, because they are only an operational log;
-- lesson times become `localdatetime` values: like `TIMESTAMP` in PostgreSQL they are local school
-  time without a time zone.
-
-The six queries in `graph/02_queries.cypher`:
-
-| Query | Technique | Question |
-|---|---|---|
-| C1 | pattern matching instead of 3 joins; same result and order as Q1 | next week's schedule |
-| C2 | same result as Q2 | revenue and average rating per teacher |
-| C3 | same result as Q3 | completed lessons that are not paid |
-| C4 | traversal (2 hops) | students who share a teacher with Anna Novak (sorted lists) |
-| C5 | recommendation (multi-hop); `WITH DISTINCT` before the aggregation, so that every lesson counts once in the average | teachers of Eva's classmates whom Eva has never had |
-| C6 | shortest path | the shortest path between two students through shared teachers and lessons |
-
-The comparison of the two databases:
-
-| | PostgreSQL (relational) | Neo4j (graph) |
-|---|---|---|
-| Relationship | foreign key value, resolved at query time by a join | stored physical link between nodes (index-free adjacency) |
-| Schema | fixed schema, strong constraints (`CHECK`, foreign keys, `UNIQUE`) | flexible (optional properties), fewer constraints |
-| Query language | SQL: sets, joins, `GROUP BY` | Cypher: patterns such as `(a)-[:R]->(b)`, traversals, paths |
-| Strong in | transactions, aggregation, reports (Q2, Q3), integrity | multi-hop questions: recommendations (C5), paths (C6) |
-| Weak in | variable-length paths (recursive CTEs, many self-joins) | large aggregations, strict integrity rules |
-| In this project | main operational database (booking, payments) | analytics and recommendations, filled by an export |
-
-For example, C1 and Q1 give the same schedule: SQL needs 3 joins, while Cypher describes one
-pattern. C6, the shortest path between two students, would need a recursive CTE in SQL.
-
-### Known limitations
-
-- The design class diagram does not show `LessonRepository.upcoming()`, which runs the schedule
-  query (Q1) for the web page.
-- The transition "after 1 year / archive" of the state machine is part of the model only; the
-  application does not archive lessons.
-- Q2 and C2 average the ratings of paid lessons only, and C4 and C5 also count cancelled lessons.
-  With the sample data this makes no difference: every rated lesson is paid, and leaving out
-  cancelled lessons does not change C4 or C5.
-- C6 returns one shortest path; if several paths have the same length, Neo4j may return any of
-  them.
+The networks, volumes and the start order are explained with the
+[deployment diagram](diagrams/supplementary/README.md#deployment-diagram).
 
 ## Sample data
 
@@ -543,49 +519,50 @@ old database first. Afterwards load the graph database again (step 4 of the quic
 ## Repository layout
 
 ```text
-app/                 REST API
-  main.py              endpoints (controllers)
-  services.py          business rules: booking, cancelling, completing, paying
-  repositories.py      data access
-  models.py            ORM entities
-  Dockerfile           image of the api container
-db/                  relational database
-  01_schema.sql        tables, constraints and indexes
-  02_seed.sql          sample data (generated)
-  03_queries.sql       SQL queries Q1 to Q6
-  generate_data.py     generator of the sample data
-graph/               graph database
-  01_import.cypher     graph data (generated)
-  02_queries.cypher    Cypher queries C1 to C6
+app/                       REST API
+  main.py                    endpoints (controllers)
+  services.py                business rules: booking, cancelling, completing, paying
+  repositories.py            data access
+  models.py                  ORM entities
+  Dockerfile                 image of the api container
+db/                        relational database
+  01_schema.sql              tables, constraints and indexes
+  02_seed.sql                sample data (generated)
+  03_queries.sql             SQL queries Q1 to Q6
+  03_queries_result.txt      results of Q1 to Q6
+  generate_data.py           generator of the sample data
+graph/                     graph database
+  01_import.cypher           graph data (generated)
+  02_queries.cypher          Cypher queries C1 to C6
+  02_queries_result.txt      results of C1 to C6
 web/
-  index.html           the web page
-  nginx.conf           web server configuration and /api proxy
-diagrams/            UML and data model diagrams: Graphviz sources (.dot) and images (.svg)
-docker-compose.yml   the four containers, their networks and volumes
+  index.html                 the web page
+  nginx.conf                 web server configuration and /api proxy
+diagrams/                  OPM, class, table and graph diagrams: LaTeX sources (.tex) and images (.svg)
+  supplementary/             additional UML diagrams and the formal specification
+docker-compose.yml         the four containers, their networks and volumes
 ```
 
 ## Diagrams
 
 | Diagram | Image |
 |---|---|
-| Use case diagram | [01_use_case.svg](diagrams/01_use_case.svg) |
-| Domain class diagram | [02_domain_class.svg](diagrams/02_domain_class.svg) |
-| Component diagram | [03_component.svg](diagrams/03_component.svg) |
-| Design class diagram | [04_design_class.svg](diagrams/04_design_class.svg) |
-| Activity diagram: book a lesson | [05_activity_book_lesson.svg](diagrams/05_activity_book_lesson.svg) |
-| State machine diagram: lesson | [06_state_machine_lesson.svg](diagrams/06_state_machine_lesson.svg) |
-| Deployment diagram | [07_deployment.svg](diagrams/07_deployment.svg) |
-| Entity-relationship diagram (PostgreSQL) | [08_erd.svg](diagrams/08_erd.svg) |
-| Graph data model (Neo4j) | [09_graph_model.svg](diagrams/09_graph_model.svg) |
+| OPM system diagram (SD) | [01_opm_sd.svg](diagrams/01_opm_sd.svg) |
+| OPM diagram SD1, *Lesson Managing* in-zoomed | [02_opm_sd1.svg](diagrams/02_opm_sd1.svg) |
+| Class diagram with three stereotypes | [03_class_diagram.svg](diagrams/03_class_diagram.svg) |
+| Table diagram (PostgreSQL) | [04_table_diagram.svg](diagrams/04_table_diagram.svg) |
+| Graph model (Neo4j) | [05_graph_model.svg](diagrams/05_graph_model.svg) |
+| Use case, component, activity, state machine and deployment diagram | [supplementary models](diagrams/supplementary/README.md) |
 
-The images were rendered with Graphviz 14. To render a diagram again, install Graphviz
-(<https://graphviz.org/download/>) and run, for example:
+The five main diagrams are drawn in LaTeX with TikZ. To render one again, install a LaTeX distribution
+(MiKTeX or TeX Live) and Poppler, which provides `pdftocairo` (MiKTeX already includes it), and run,
+for example:
 
 ```bash
-dot -Tsvg diagrams/01_use_case.dot -o diagrams/01_use_case.svg
+cd diagrams
+pdflatex 01_opm_sd.tex
+pdftocairo -svg 01_opm_sd.pdf 01_opm_sd.svg
 ```
-
-Other Graphviz versions may place some nodes differently.
 
 ## Stop, restart and reset
 

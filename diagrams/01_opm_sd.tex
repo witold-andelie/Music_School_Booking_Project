@@ -1,0 +1,63 @@
+% OPM system diagram (SD) of the Music School Booking System
+% render: pdflatex 01_opm_sd.tex, then pdftocairo -svg 01_opm_sd.pdf 01_opm_sd.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric,shadows,backgrounds,calc}
+
+% colours as in OPCloud: objects green, processes blue, states olive
+\definecolor{opmobject}{HTML}{2E9E50}
+\definecolor{opmprocess}{HTML}{1E88D2}
+\definecolor{opmlink}{HTML}{44546A}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    object/.style={rectangle, draw=opmobject, fill=white, line width=1pt, align=center,
+                   minimum width=2.3cm, minimum height=0.8cm, font=\bfseries\footnotesize},
+    process/.style={ellipse, draw=opmprocess, fill=white, line width=1.3pt, align=center,
+                    inner sep=1pt, font=\bfseries\footnotesize},
+    physical/.style={drop shadow={shadow xshift=2pt, shadow yshift=-2pt, fill=black!45, opacity=1}},
+    environmental/.style={dash pattern=on 4pt off 2.5pt},
+    link/.style={draw=opmlink, line width=0.8pt},
+    agent/.style={link, -{Circle[length=5.5pt, width=5.5pt, fill=opmlink]}},
+    instrument/.style={link, -{Circle[length=5.5pt, width=5.5pt, open, fill=white]}},
+    result/.style={link, -{Stealth[length=8pt, width=7pt, inset=2.5pt, open, fill=white]}}]
+
+  \node[process, minimum width=3.2cm, minimum height=1.45cm] (P) at (0,0) {Lesson\\Managing};
+
+  % enablers: people and rooms exist in the real world (physical) and outside the software (environmental)
+  \node[object, physical, environmental] (student) at (-4.1, 1.45) {Student};
+  \node[object, physical, environmental] (teacher) at (-4.1, 0)    {Teacher};
+  \node[object, physical, environmental] (room)    at (-4.1,-1.45) {Room};
+  \draw[agent]      (student.east) -- (P.162);
+  \draw[agent]      (teacher.east) -- (P.180);
+  \draw[instrument] (room.east)    -- (P.198);
+
+  % results
+  \node[object] (lesson)       at (4.1, 1.95) {Lesson};
+  \node[object] (payment)      at (4.1, 0.65) {Payment};
+  \node[object] (feedback)     at (4.1,-0.65) {Feedback};
+  \node[object] (notification) at (4.1,-1.95) {Notification};
+  \draw[result] (P.24)  -- (lesson.west);
+  \draw[result] (P.8)   -- (payment.west);
+  \draw[result] (P.-8)  -- (feedback.west);
+  \draw[result] (P.-24) -- (notification.west);
+
+  % the software and its parts (aggregation-participation)
+  \node[object, minimum width=2.9cm] (system) at (0,-2.45) {Booking System};
+  \draw[instrument] (system.north) -- (P.south);
+  \node[object] (web) at (-4.1,-4.45) {Web Page};
+  \node[object] (api) at (-1.37,-4.45) {REST API};
+  \node[object] (pg)  at (1.37,-4.45) {PostgreSQL\\Database};
+  \node[object] (neo) at (4.1,-4.45) {Neo4j\\Database};
+  \coordinate (apex) at (0,-3.05);
+  \draw[link] (system.south) -- (apex);
+  \filldraw[link, fill=opmlink] (apex) -- ++(-0.26,-0.42) -- ++(0.52,0) -- cycle;
+  \draw[link] (0,-3.47) -- (0,-3.75);
+  \draw[link] (-4.1,-3.75) -- (4.1,-3.75);
+  \foreach \part in {web, api, pg, neo} \draw[link] (\part.north |- 0,-3.75) -- (\part.north);
+\end{tikzpicture}
+\end{document}

@@ -1,4 +1,4 @@
-// Use case diagram (section 1) - render: dot -Tsvg 01_use_case.dot -o 01_use_case.svg
+// Use case diagram - render: dot -Tsvg use_case.dot -o use_case.svg
 digraph use_case {
     graph [label="Use Case Diagram - Music School Booking System", labelloc=t, fontname="Helvetica",
            fontsize=14, rankdir=LR, nodesep=0.25, ranksep=0.8];

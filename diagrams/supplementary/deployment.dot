@@ -1,4 +1,4 @@
-// Deployment diagram, UML profile for Docker (section 3) - render: dot -Tsvg 07_deployment.dot -o 07_deployment.svg
+// Deployment diagram, UML profile for Docker - render: dot -Tsvg deployment.dot -o deployment.svg
 digraph deployment {
     graph [label="Deployment Diagram (UML profile for Docker, based on docker-compose.yml)", labelloc=t,
            fontname="Helvetica", fontsize=12, rankdir=LR, nodesep=0.35, ranksep=0.5];

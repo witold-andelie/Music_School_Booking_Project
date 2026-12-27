@@ -1,0 +1,135 @@
+Results of the SQL queries in db/03_queries.sql, printed by psql (PostgreSQL 16, sample data of db/02_seed.sql).
+The costs and times in the execution plan of Q6 can differ from run to run.
+
+
+Q1 JOIN of 4 tables: next week's schedule
+
+     start_time      |      student      | teacher  |  room  | min 
+---------------------+-------------------+----------+--------+-----
+ 2026-11-24 14:00:00 | Ema Marek         | Mala     | Room A |  60
+ 2026-11-24 15:00:00 | Adam Jelinek      | Cermak   | Room A |  60
+ 2026-11-24 15:00:00 | Ondrej Ruzicka    | Mala     | Room B |  45
+ 2026-11-24 15:00:00 | Vojtech Dolezal   | Navratil | Room C |  60
+ 2026-11-24 18:00:00 | Adam Jelinek      | Mala     | Room C |  90
+ 2026-11-24 19:00:00 | Anna Novak        | Urban    | Room A |  30
+ 2026-11-25 14:00:00 | Klara Vesely      | Zeman    | Room A |  45
+ 2026-11-25 15:00:00 | Anna Novak        | Mala     | Room A |  45
+ 2026-11-25 15:00:00 | Filip Pospisil    | Navratil | Room B |  45
+ 2026-11-25 15:00:00 | Eva Prochazka     | Kolar    | Room D |  90
+ 2026-11-25 18:00:00 | Ema Marek         | Cermak   | Room A |  45
+ 2026-11-25 19:00:00 | Nela Kral         | Zeman    | Room A |  30
+ 2026-11-26 14:00:00 | Karolina Sedlacek | Mala     | Room A |  60
+ 2026-11-26 15:00:00 | Jan Novotny       | Urban    | Room A |  45
+ 2026-11-26 15:00:00 | Lukas Fiala       | Kolar    | Room B |  30
+ 2026-11-26 18:00:00 | Vojtech Dolezal   | Zeman    | Room A |  45
+ 2026-11-26 19:00:00 | Martin Horak      | Mala     | Room A |  30
+ 2026-11-27 14:00:00 | Nela Kral         | Kolar    | Room A |  90
+ 2026-11-27 14:00:00 | Jakub Cerny       | Cermak   | Room B |  30
+ 2026-11-27 15:00:00 | Tereza Nemec      | Mala     | Studio |  90
+ 2026-11-27 18:00:00 | Lucie Dvorak      | Zeman    | Room A |  60
+ 2026-11-27 18:00:00 | Petr Svoboda      | Cermak   | Room B |  30
+ 2026-11-27 19:00:00 | Karolina Sedlacek | Zeman    | Room A |  45
+ 2026-11-30 14:00:00 | Sofie Hajek       | Zeman    | Room A |  60
+ 2026-11-30 15:00:00 | Barbora Benes     | Kolar    | Room A |  60
+ 2026-11-30 18:00:00 | Petr Svoboda      | Urban    | Room A |  60
+ 2026-11-30 19:00:00 | David Pokorny     | Cermak   | Room A |  45
+(27 rows)
+
+
+Q2 Aggregation + HAVING: revenue and average rating per teacher
+
+    teacher    | paid_lessons | revenue_czk | avg_rating 
+---------------+--------------+-------------+------------
+ Jana Mala     |           67 |    40050.00 |       4.42
+ Pavel Zeman   |           62 |    35000.00 |       4.20
+ Hana Cermak   |           48 |    27200.00 |       4.85
+ Marie Kolar   |           39 |    25025.00 |       3.70
+ Milan Urban   |           31 |    11750.00 |       3.93
+ Jiri Navratil |           20 |    11212.50 |       4.57
+(6 rows)
+
+
+Q3 LEFT JOIN anti-join: completed lessons that are not paid yet
+
+ lesson_id |           email           | lesson_date | amount_due 
+-----------+---------------------------+-------------+------------
+         6 | anna.novak@mail.cz        | 2026-09-01  |     250.00
+        50 | karolina.sedlacek@mail.cz | 2026-09-11  |     525.00
+        58 | vojtech.dolezal@mail.cz   | 2026-09-15  |     650.00
+        71 | martin.horak@mail.cz      | 2026-09-17  |     300.00
+        72 | nela.kral@mail.cz         | 2026-09-18  |     825.00
+        79 | barbora.benes@mail.cz     | 2026-09-21  |     550.00
+        89 | anna.novak@mail.cz        | 2026-09-23  |     450.00
+        96 | lukas.fiala@mail.cz       | 2026-09-24  |     275.00
+       111 | ondrej.ruzicka@mail.cz    | 2026-09-29  |     450.00
+       118 | eva.prochazka@mail.cz     | 2026-09-30  |     825.00
+       134 | petr.svoboda@mail.cz      | 2026-10-05  |     500.00
+       139 | vojtech.dolezal@mail.cz   | 2026-10-06  |     650.00
+       152 | martin.horak@mail.cz      | 2026-10-08  |     300.00
+       166 | vojtech.dolezal@mail.cz   | 2026-10-13  |     650.00
+       174 | nela.kral@mail.cz         | 2026-10-14  |     350.00
+       190 | ema.marek@mail.cz         | 2026-10-20  |     600.00
+       204 | lukas.fiala@mail.cz       | 2026-10-22  |     275.00
+       216 | david.pokorny@mail.cz     | 2026-10-26  |     600.00
+       225 | filip.pospisil@mail.cz    | 2026-10-28  |     487.50
+       245 | adam.jelinek@mail.cz      | 2026-11-03  |     800.00
+       250 | klara.vesely@mail.cz      | 2026-11-04  |     525.00
+       255 | nela.kral@mail.cz         | 2026-11-04  |     350.00
+       272 | adam.jelinek@mail.cz      | 2026-11-10  |     800.00
+       278 | anna.novak@mail.cz        | 2026-11-11  |     450.00
+       289 | jakub.cerny@mail.cz       | 2026-11-13  |     400.00
+       300 | ondrej.ruzicka@mail.cz    | 2026-11-17  |     450.00
+       317 | tereza.nemec@mail.cz      | 2026-11-20  |     900.00
+(27 rows)
+
+
+Q4 CTE + window function: each student's main teacher (most lessons)
+
+      student      | main_teacher | lessons 
+-------------------+--------------+---------
+ Anna Novak        | Mala         |      16
+ Filip Pospisil    | Navratil     |      16
+ Karolina Sedlacek | Zeman        |      16
+ Lucie Dvorak      | Zeman        |      16
+ Nela Kral         | Kolar        |      16
+ Vojtech Dolezal   | Navratil     |      16
+ Adam Jelinek      | Cermak       |      15
+ Adam Jelinek      | Mala         |      15
+ David Pokorny     | Cermak       |      15
+ Ema Marek         | Cermak       |      15
+ Ema Marek         | Mala         |      15
+ Eva Prochazka     | Kolar        |      15
+ Klara Vesely      | Zeman        |      15
+ Martin Horak      | Mala         |      15
+ Ondrej Ruzicka    | Mala         |      15
+ Petr Svoboda      | Urban        |      15
+ Barbora Benes     | Kolar        |      14
+ Jakub Cerny       | Cermak       |      14
+ Jan Novotny       | Urban        |      14
+ Lukas Fiala       | Kolar        |      14
+ Sofie Hajek       | Zeman        |      14
+ Tereza Nemec      | Mala         |      12
+(22 rows)
+
+
+Q5 NOT EXISTS subquery: rooms for 3+ people that are free on 2026-12-02 at 16:00-17:00
+
+  name  | capacity 
+--------+----------
+ Room C |        3
+ Studio |        6
+(2 rows)
+
+
+Q6 Index + execution plan: one teacher's lessons in December
+
+                                                                                     QUERY PLAN                                                                                      
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lesson  (cost=4.54..8.91 rows=21 width=12) (actual time=0.009..0.011 rows=21 loops=1)
+   Recheck Cond: ((teacher_id = 1) AND (start_time >= '2026-12-01 00:00:00'::timestamp without time zone) AND (start_time < '2027-01-01 00:00:00'::timestamp without time zone))
+   Heap Blocks: exact=2
+   ->  Bitmap Index Scan on idx_lesson_teacher_time  (cost=0.00..4.54 rows=21 width=0) (actual time=0.005..0.005 rows=21 loops=1)
+         Index Cond: ((teacher_id = 1) AND (start_time >= '2026-12-01 00:00:00'::timestamp without time zone) AND (start_time < '2027-01-01 00:00:00'::timestamp without time zone))
+ Planning Time: 0.036 ms
+ Execution Time: 0.018 ms
+(7 rows)

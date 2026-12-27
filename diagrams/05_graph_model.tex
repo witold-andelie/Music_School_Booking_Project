@@ -1,0 +1,50 @@
+% Graph data model for Neo4j: labels, relationship types and properties (left), one lesson of the sample data (right)
+% render: pdflatex 05_graph_model.tex, then pdftocairo -svg 05_graph_model.pdf 05_graph_model.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds}
+
+\definecolor{student}{HTML}{A8C7FA}
+\definecolor{lesson}{HTML}{FDD663}
+\definecolor{teacher}{HTML}{A5D8B3}
+\definecolor{room}{HTML}{D7C2F0}
+\definecolor{line}{HTML}{333F50}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    vertex/.style={circle, draw=line, line width=0.6pt, minimum size=1.45cm, inner sep=0pt, align=center,
+                   font=\bfseries\fontsize{8}{9}\selectfont},
+    props/.style={font=\fontsize{7.4}{8.8}\selectfont, align=center, inner sep=2pt},
+    rel/.style={draw=line, line width=0.8pt, -{Stealth[length=6pt, width=5pt]}},
+    type/.style={font=\fontsize{7.8}{9}\selectfont, inner sep=2pt}]
+
+  % ---- model
+  \node[vertex, fill=student] (s) at (0,0)      {Student};
+  \node[vertex, fill=lesson]  (l) at (3.1,0)    {Lesson};
+  \node[vertex, fill=teacher] (t) at (6.1,1.0)  {Teacher};
+  \node[vertex, fill=room]    (r) at (6.1,-1.0) {Room};
+  \draw[rel] (s) -- node[type, above] {:BOOKED} (l);
+  \draw[rel] (l) -- node[type, above, sloped] {:WITH} (t);
+  \draw[rel] (l) -- node[type, below, sloped] {:IN} (r);
+  \node[props, below] at (s.south) {id, name};
+  \node[props, below] at (l.south) {id, start, durationMin,\\ status, paidAmount?,\\ rating?};
+  \node[props, right] at (t.east) {id, name,\\ hourlyRate};
+  \node[props, right] at (r.east) {id, name,\\ capacity};
+
+  \draw[line!40, line width=0.6pt] (8.35,1.75) -- (8.35,-1.85);
+
+  % ---- one lesson of the sample data
+  \node[vertex, fill=student] (s1) at (9.55,0)     {Ema\\Marek};
+  \node[vertex, fill=lesson]  (l1) at (12.4,0)     {Lesson\\325};
+  \node[vertex, fill=teacher] (t1) at (15.2,1.0)   {Jana\\Mala};
+  \node[vertex, fill=room]    (r1) at (15.2,-1.0)  {Room A};
+  \draw[rel] (s1) -- node[type, above] {:BOOKED} (l1);
+  \draw[rel] (l1) -- node[type, above, sloped] {:WITH} (t1);
+  \draw[rel] (l1) -- node[type, below, sloped] {:IN} (r1);
+  \node[props, below] at (l1.south) {start 2026-11-24T14:00,\\ durationMin 60,\\ status booked};
+\end{tikzpicture}
+\end{document}

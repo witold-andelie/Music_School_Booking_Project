@@ -1,0 +1,83 @@
+% OPM diagram SD1: the process Lesson Managing in-zoomed
+% render: pdflatex 02_opm_sd1.tex, then pdftocairo -svg 02_opm_sd1.pdf 02_opm_sd1.svg
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric,shadows,backgrounds,calc}
+
+% colours as in OPCloud: objects green, processes blue, states olive
+\definecolor{opmobject}{HTML}{2E9E50}
+\definecolor{opmprocess}{HTML}{1E88D2}
+\definecolor{opmstate}{HTML}{808000}
+\definecolor{opmlink}{HTML}{44546A}
+
+\begin{document}
+\begin{tikzpicture}[
+    show background rectangle, background rectangle/.style={fill=white}, inner frame sep=4pt,
+    object/.style={rectangle, draw=opmobject, fill=white, line width=1pt, align=center,
+                   minimum width=2.2cm, minimum height=0.8cm, font=\bfseries\footnotesize},
+    process/.style={ellipse, draw=opmprocess, fill=white, line width=1.1pt, align=center,
+                    minimum width=2.15cm, minimum height=0.95cm, inner sep=1pt, font=\bfseries\footnotesize},
+    state/.style={rectangle, rounded corners=3pt, draw=opmstate, fill=white, line width=1pt,
+                  minimum width=1.85cm, minimum height=0.58cm, font=\footnotesize},
+    initial/.style={line width=2.2pt},
+    final/.style={line width=0.8pt, double, double distance=1.3pt},
+    physical/.style={drop shadow={shadow xshift=2pt, shadow yshift=-2pt, fill=black!45, opacity=1}},
+    environmental/.style={dash pattern=on 4pt off 2.5pt},
+    link/.style={draw=opmlink, line width=0.8pt},
+    agent/.style={link, -{Circle[length=5.5pt, width=5.5pt, fill=opmlink]}},
+    instrument/.style={link, -{Circle[length=5.5pt, width=5.5pt, open, fill=white]}},
+    result/.style={link, -{Stealth[length=8pt, width=7pt, inset=2.5pt, open, fill=white]}},
+    condition/.style={font=\itshape\footnotesize, text=opmlink, inner sep=1.5pt}]
+
+  % the in-zoomed process; vertical position = time, same height = parallel
+  \node[ellipse, draw=opmprocess, fill=opmprocess!3, line width=1.5pt, minimum width=14.3cm, minimum height=7.0cm]
+       (P) at (0.6,0) {};
+  \node[font=\bfseries\footnotesize, align=center] at (3.95,1.65) {Lesson\\Managing};
+  \node[process] (booking)    at (-2.0, 1.65) {Booking};
+  \node[process] (cancelling) at (-4.4, 0)    {Cancelling};
+  \node[process] (completing) at ( 0.9, 0)    {Completing};
+  \node[process] (paying)     at ( 2.7,-1.65)  {Paying};
+  \node[process] (rating)     at ( 5.1,-1.65)  {Rating};
+
+  % enablers
+  \node[object, physical, environmental] (student) at (-5.0, 4.75) {Student};
+  \node[object, physical, environmental] (room)    at (-2.0, 4.15) {Room};
+  \node[object, physical, environmental] (teacher) at ( 0.9, 4.15) {Teacher};
+
+  % results; the lesson with its states (thick border = initial state, double border = final state)
+  \node[object] (notification) at (-6.0,-4.2) {Notification};
+  \node[object, minimum width=6.9cm, minimum height=1.35cm] (lesson) at (-0.85,-4.45) {};
+  \node[font=\bfseries\footnotesize] at (-0.85,-4.9) {Lesson};
+  \node[state, final] (cancelled) at (-3.1,-4.2) {cancelled};
+  \node[state, initial] (booked) at (-0.85,-4.2) {booked};
+  \node[state, final] (completed) at (1.4,-4.2) {completed};
+  \node[object] (payment)  at (4.15,-4.2) {Payment};
+  \node[object] (feedback) at (6.65,-4.2) {Feedback};
+
+  % agents: who handles the process
+  \draw[agent] (student.-60) -- (booking.140);
+  \draw[agent] (student.-95) -- (cancelling.98);
+  \draw[agent] ($(student.east)+(0,0.12)$) -| (paying.north);
+  \draw[agent] ($(student.east)+(0,0.12)$) -| (rating.north);
+  \draw[agent] (teacher.south) -- (completing.north);
+  % instrument: needed, but not changed (only things; a person is always an agent)
+  \draw[instrument] (room.south) -- (booking.north);
+  % booking
+  \draw[result] (booking.-80) -- (booked.north);
+  \draw[result] (booking.west) -| (notification.110);
+  % cancelling and completing: from booked to the new state, only if the lesson is booked
+  \draw[result] (booked.150) -- node[condition, pos=0.9, right=1pt] {c} (cancelling.-40);
+  \draw[result] (cancelling.-88) -- (cancelled.115);
+  \draw[result] (cancelling.-140) -- (notification.60);
+  \draw[result] (booked.30) -- node[condition, pos=0.88, left=1pt] {c} (completing.-120);
+  \draw[result] (completing.-85) -- (completed.130);
+  % paying and rating: only if the lesson is completed
+  \draw[instrument] (completed.70) -- node[condition, pos=0.86, left=1pt] {c} (paying.-110);
+  \draw[instrument] (completed.30) -- node[condition, pos=0.9, above left=-1pt] {c} (rating.-145);
+  \draw[result] (paying.-50) -- (payment.110);
+  \draw[result] (rating.-70) -- (feedback.105);
+\end{tikzpicture}
+\end{document}

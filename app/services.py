@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
@@ -29,7 +29,7 @@ def now() -> datetime:
     return datetime.now(SCHOOL_TZ).replace(tzinfo=None)
 
 
-# --- pure functions (lambda calculus, section 2) ---
+# --- pure functions (lambda calculus, see diagrams/supplementary/README.md) ---
 
 def price(rate: Decimal, duration_min: int) -> Decimal:
     """price = λr.λd. (r × d) / 60"""
@@ -91,6 +91,10 @@ class BookingService:
     def __init__(self, lessons: LessonRepository, notifications: NotificationRepository):
         self.lessons = lessons
         self.notifications = notifications
+
+    def schedule(self, start: date | None = None) -> list[dict]:
+        """Booked lessons of one week from `start` (default today)."""
+        return self.lessons.upcoming(start or now().date())
 
     def book(self, student_id: int, teacher_id: int, room_id: int, start_time: datetime,
              duration_min: int) -> Lesson:
